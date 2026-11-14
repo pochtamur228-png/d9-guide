@@ -4,7 +4,7 @@
  * Картинки и плитки карты: из кэша, если уже открывались (храним не больше ~600 штук).
  * Общая база и территории (GET): сеть, без сети — последний ответ. Отправка данных (POST) — только сеть.
  */
-const V = "d9-v3";
+const V = "d9-v4";
 const APP = V + "-app", LIB = V + "-lib", IMG = V + "-img", DATA = V + "-data";
 const CORE = ["./", "index.html", "assets/icon-32.png", "assets/icon-180.png"];
 
