@@ -1,0 +1,1037 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Кошелёк</title>
+<meta name="description" content="Учёт наличных: голосом записываешь траты, видишь, куда уходят деньги, копишь и не забываешь про рабочие расходы.">
+<meta name="theme-color" content="#f4f3ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121413" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Кошелёк">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="parse.js"></script>
+<style>
+:root{
+  --bg:#f4f3ee; --card:#ffffff; --card2:#eeede7; --line:#e3e1d9;
+  --ink:#1a1c1a; --ink2:#4c514b; --muted:#7a7f77;
+  --accent:#16784f; --accent-ink:#ffffff; --accent-soft:#dcefe5;
+  --out:#b8452f; --in:#16784f; --work:#2a62c9; --work-soft:#e1eafb; --owe:#2a62c9; --pig:#a0670f; --pig-soft:#f6ead2;
+  --bar:#16784f; --bar-dim:#c9ded2; --warn:#b26a00; --bad:#b8452f;
+  --shadow:0 1px 2px rgba(20,24,20,.06), 0 4px 16px rgba(20,24,20,.04);
+  --font:-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif;
+  color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --bg:#121413; --card:#1b1e1c; --card2:#242825; --line:#2c312d;
+  --ink:#eceee9; --ink2:#c3c8c0; --muted:#8f968c;
+  --accent:#3dbb83; --accent-ink:#06150e; --accent-soft:#183326;
+  --out:#f08a72; --in:#4fcb92; --work:#79a6ff; --work-soft:#1b2740; --owe:#244c96; --pig:#e5ae4f; --pig-soft:#33280f;
+  --bar:#3dbb83; --bar-dim:#2a4337; --warn:#e5ae4f; --bad:#f08a72;
+  --shadow:none; color-scheme:dark;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#121413; --card:#1b1e1c; --card2:#242825; --line:#2c312d;
+    --ink:#eceee9; --ink2:#c3c8c0; --muted:#8f968c;
+    --accent:#3dbb83; --accent-ink:#06150e; --accent-soft:#183326;
+    --out:#f08a72; --in:#4fcb92; --work:#79a6ff; --work-soft:#1b2740; --owe:#244c96; --pig:#e5ae4f; --pig-soft:#33280f;
+    --bar:#3dbb83; --bar-dim:#2a4337; --warn:#e5ae4f; --bad:#f08a72;
+    --shadow:none; color-scheme:dark;
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none !important}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 var(--font);-webkit-text-size-adjust:100%}
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px));min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.num{font-variant-numeric:tabular-nums}
+.wrap{max-width:560px;margin:0 auto;padding:max(10px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 16px max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:12px}
+.tab[hidden]{display:none}
+.tab{display:flex;flex-direction:column;gap:12px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:6px}
+h1{font-size:24px;line-height:1.15;margin:0;letter-spacing:-.02em;font-weight:700}
+h2{font-size:13px;margin:0;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+h3{font-size:19px;margin:0 0 4px;letter-spacing:-.01em}
+.eyebrow{font-size:13px;color:var(--muted)}
+.card{background:var(--card);border-radius:18px;padding:14px 16px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:10px}
+.icon-btn{border:0;background:var(--card);width:40px;height:40px;border-radius:12px;display:grid;place-items:center;box-shadow:var(--shadow);color:var(--ink2);flex:none}
+.icon-btn svg{width:20px;height:20px}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.note{font-size:13px;color:var(--muted);line-height:1.45}
+
+/* баланс */
+.bal .lbl{font-size:13px;color:var(--muted)}
+.bal .big{font-size:38px;font-weight:700;letter-spacing:-.03em;line-height:1.05}
+.bal .big.neg{color:var(--bad)}
+.pills{display:flex;gap:8px;flex-wrap:wrap}
+.pill{border:0;border-radius:999px;padding:6px 11px;font-size:13px;background:var(--card2);display:inline-flex;gap:6px;align-items:center;color:var(--ink2)}
+.pill b{color:var(--ink);font-weight:600}
+.pill.pig{background:var(--pig-soft)}
+.pill.work{background:var(--work-soft)}
+.linkbtn{border:0;background:none;padding:0;color:var(--accent);font-weight:600;font-size:14px;align-self:flex-start}
+
+/* ввод */
+.composer{gap:8px}
+.crow{display:flex;gap:8px;align-items:center}
+.crow input{flex:1;min-width:0;border:1.5px solid var(--line);background:var(--bg);border-radius:14px;padding:12px 14px;font-size:17px;outline:none}
+.crow input:focus{border-color:var(--accent)}
+.mic{flex:none;width:50px;height:50px;border-radius:50%;border:0;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;position:relative}
+.mic svg{width:24px;height:24px}
+.mic.on{background:var(--bad);color:#fff}
+.mic.on::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:3px solid var(--bad);opacity:.5;animation:pulse 1.2s ease-out infinite}
+@keyframes pulse{from{transform:scale(.85);opacity:.6}to{transform:scale(1.25);opacity:0}}
+@media (prefers-reduced-motion: reduce){.mic.on::after{animation:none}}
+.crow2{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.chip{border:0;background:var(--card2);padding:7px 12px;border-radius:999px;font-size:14px;color:var(--ink2);white-space:nowrap}
+.chip[aria-pressed="true"]{background:var(--owe);color:#fff}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips .chip[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.btn{border:0;border-radius:12px;padding:11px 16px;font-weight:600;background:var(--card2);color:var(--ink)}
+.btn.primary{background:var(--accent);color:var(--accent-ink)}
+.btn.work{background:var(--owe);color:#fff}
+.btn.pig{background:var(--pig);color:#fff}
+.btn.danger{background:transparent;color:var(--bad);border:1.5px solid color-mix(in srgb,var(--bad) 35%,transparent)}
+.btn:disabled{opacity:.45}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btns .btn{flex:1}
+.pv{display:flex;flex-direction:column;gap:6px}
+.pv-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:var(--bg);font-size:15px}
+.pv-item .ic{font-size:20px;width:26px;text-align:center}
+.pv-item .mid{flex:1;min-width:0;display:flex;flex-direction:column}
+.pv-item .mid small{color:var(--muted);font-size:12px}
+.ex{display:flex;gap:6px;flex-wrap:wrap}
+.ex button{border:1px dashed var(--line);background:transparent;color:var(--ink2);border-radius:10px;padding:5px 9px;font-size:13px}
+.hint{font-size:13px;line-height:1.45;color:var(--ink2);background:var(--accent-soft);border-radius:12px;padding:10px 12px}
+.hint[hidden]{display:none}
+
+/* строки записей */
+.list{display:flex;flex-direction:column}
+.row-e{display:flex;align-items:center;gap:12px;padding:9px 0;border:0;background:none;text-align:left;width:100%;border-bottom:1px solid var(--line)}
+.row-e:last-child{border-bottom:0}
+.row-e .ic{width:38px;height:38px;border-radius:12px;background:var(--card2);display:grid;place-items:center;font-size:19px;flex:none}
+.row-e .mid{flex:1;min-width:0;display:flex;flex-direction:column}
+.row-e .nm{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row-e .sub{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.am{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.am.neg{color:var(--ink)}
+.am.pos{color:var(--in)}
+.am.pig{color:var(--pig)}
+.am.fix{color:var(--muted)}
+.tag{font-size:11.5px;font-weight:600;padding:1px 6px;border-radius:6px}
+.tag.w{background:var(--work-soft);color:var(--work)}
+.tag.ok{background:var(--accent-soft);color:var(--accent)}
+.dayh{display:flex;justify-content:space-between;align-items:baseline;padding:14px 2px 4px;font-size:13px;color:var(--muted);font-weight:600}
+.empty{color:var(--muted);font-size:14px;padding:6px 0}
+
+/* прогресс */
+.prog{height:8px;border-radius:4px;background:var(--card2);overflow:hidden}
+.prog>div{height:100%;border-radius:4px;background:var(--accent)}
+.prog.pig>div{background:var(--pig)}
+.prog.over>div{background:var(--bad)}
+.kv{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.kv b{font-size:20px;letter-spacing:-.02em}
+.state{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:600}
+.state.bad{color:var(--bad)}
+.state.ok{color:var(--accent)}
+
+/* анализ */
+.msw{display:flex;align-items:center;justify-content:space-between;background:var(--card);border-radius:14px;padding:4px;box-shadow:var(--shadow)}
+.msw button{border:0;background:none;width:44px;height:38px;border-radius:10px;font-size:20px;color:var(--ink2)}
+.msw button:disabled{opacity:.3}
+.msw span{font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tile{background:var(--card);border-radius:16px;padding:10px 12px;box-shadow:var(--shadow);min-width:0}
+.tile small{display:block;font-size:12px;color:var(--muted)}
+.tile b{display:block;font-size:17px;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chart{position:relative;height:150px;display:flex;align-items:flex-end;gap:2px;padding-top:6px;border-bottom:1px solid var(--line)}
+.chart .col{flex:1;height:100%;display:flex;align-items:flex-end;border:0;background:none;padding:0;min-width:0}
+.chart .col i{display:block;width:100%;border-radius:4px 4px 0 0;background:var(--bar);min-height:0}
+.chart .col.zero i{background:transparent}
+.chart .col.future i{background:var(--bar-dim)}
+.chart .col.sel i{background:var(--ink)}
+.chart .ref{position:absolute;left:0;right:0;border-top:1.5px dashed var(--muted);pointer-events:none}
+.chart .ref span{position:absolute;right:0;top:-18px;font-size:11px;color:var(--muted);background:var(--card);padding:0 3px}
+.axis{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:4px}
+.tip{font-size:14px;min-height:20px}
+.cat{display:flex;flex-direction:column;gap:5px;border:0;background:none;padding:6px 0;text-align:left;width:100%}
+.cat .kv{font-size:15px}
+.cat .kv span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cat .bar{height:6px;border-radius:3px;background:var(--card2)}
+.cat .bar i{display:block;height:100%;border-radius:3px;background:var(--bar)}
+.cat.lost .bar i{background:var(--bad)}
+.cat small{color:var(--muted);font-size:12px}
+.ins{display:flex;gap:10px;font-size:14.5px;line-height:1.45}
+.ins .e{font-size:18px;flex:none;width:24px;text-align:center}
+
+/* работа */
+.owe{background:var(--owe);color:#fff}
+.owe .lbl{opacity:.85;font-size:13px}
+.owe .big{font-size:36px;font-weight:700;letter-spacing:-.03em;line-height:1.05}
+.owe .note{color:#fff;opacity:.85}
+.chk{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
+.chk:last-child{border-bottom:0}
+.chk input{width:22px;height:22px;accent-color:var(--work);flex:none}
+.chk .mid{flex:1;min-width:0;display:flex;flex-direction:column}
+.chk .mid span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* история */
+.search{width:100%;border:0;background:var(--card);border-radius:14px;padding:12px 14px;font-size:16px;outline:none;box-shadow:var(--shadow)}
+
+/* нижнее меню */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px max(8px,env(safe-area-inset-left,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-right,0px))}
+.tabbar nav{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
+.tabbar button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 0;font-size:11px;color:var(--muted);font-weight:500}
+.tabbar svg{width:24px;height:24px}
+.tabbar button[aria-selected="true"]{color:var(--accent)}
+
+/* шторка */
+.sheet{position:fixed;inset:0;z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.sheet[hidden]{display:none}
+.sheet-bg{position:absolute;inset:0;background:rgba(0,0,0,.4)}
+.sheet-card{position:relative;background:var(--card);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:12px;animation:up .2s ease-out}
+@keyframes up{from{transform:translateY(30px);opacity:.5}}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--line);align-self:center}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:13px;color:var(--muted);font-weight:500}
+.field input,.field select,.field textarea{border:1.5px solid var(--line);background:var(--bg);border-radius:12px;padding:11px 12px;font-size:16px;outline:none;width:100%}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--card2);border-radius:12px;padding:3px;gap:2px}
+.seg button{border:0;background:none;border-radius:9px;padding:8px 6px;font-size:13.5px;font-weight:500;color:var(--ink2);white-space:nowrap}
+.seg button[aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+.switch{display:flex;align-items:center;gap:10px;font-size:15px}
+.switch input{width:22px;height:22px;accent-color:var(--work)}
+hr{border:0;border-top:1px solid var(--line);margin:4px 0;width:100%}
+
+/* уведомление */
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:50;background:var(--ink);color:var(--bg);border-radius:14px;padding:11px 14px;font-size:14.5px;display:flex;gap:14px;align-items:center;width:max-content;max-width:calc(100% - 32px);box-shadow:0 6px 24px rgba(0,0,0,.25)}
+.toast[hidden]{display:none}
+.toast button{border:0;background:none;color:#5fd39c;font-weight:700;padding:0;white-space:nowrap}
+:root[data-theme="dark"] .toast button{color:#0f6a44}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .toast button{color:#0f6a44}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- ===================== ГЛАВНАЯ ===================== -->
+<section class="tab" id="tab-home">
+  <div class="top">
+    <div><div class="eyebrow" id="h-date"></div><h1>Кошелёк</h1></div>
+    <button class="icon-btn" id="btn-set" aria-label="Настройки"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </div>
+
+  <div class="card bal">
+    <div class="lbl">Наличные на руках</div>
+    <div class="big num" id="b-cash">—</div>
+    <div class="pills">
+      <button class="pill pig" id="p-piggy">🐷 Копилка <b class="num"></b></button>
+      <button class="pill work" id="p-owed">💼 Должны с работы <b class="num"></b></button>
+    </div>
+    <button class="linkbtn" id="btn-fix">Пересчитать кошелёк →</button>
+  </div>
+
+  <div id="welcome"></div>
+
+  <div class="card composer">
+    <div class="crow">
+      <input id="q" type="text" inputmode="text" enterkeyhint="send" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="1000 такси · 70 тысяч аванс" aria-label="Что записать">
+      <button class="mic" id="mic" aria-label="Сказать голосом"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg></button>
+    </div>
+    <div class="pv" id="pv"></div>
+    <div class="ex" id="ex">
+      <button>1000 такси</button><button>70 тысяч аванс</button><button>5000 бензин по работе</button><button>вчера 2к обед</button><button>отложил 10000</button>
+    </div>
+    <div class="crow2">
+      <button class="chip" id="force-work" aria-pressed="false">💼 По работе</button>
+      <button class="btn primary" id="add" disabled>Записать</button>
+    </div>
+    <div class="hint" id="hint" hidden></div>
+  </div>
+
+  <div id="nudge"></div>
+  <div id="plan"></div>
+
+  <div class="card">
+    <div class="kv"><h2>Сегодня</h2><span class="small muted num" id="today-sum"></span></div>
+    <div class="list" id="today"></div>
+  </div>
+</section>
+
+<!-- ===================== АНАЛИЗ ===================== -->
+<section class="tab" id="tab-stats" hidden>
+  <div class="top"><h1>Куда уходят деньги</h1></div>
+  <div class="msw"><button id="m-prev" aria-label="Предыдущий месяц">‹</button><span id="m-label"></span><button id="m-next" aria-label="Следующий месяц">›</button></div>
+  <div class="tiles">
+    <div class="tile"><small>Пришло</small><b class="num" id="s-in"></b></div>
+    <div class="tile"><small>Потратил</small><b class="num" id="s-out"></b></div>
+    <div class="tile"><small>Разница</small><b class="num" id="s-diff"></b></div>
+  </div>
+  <div class="card">
+    <div class="kv"><h2>Траты по дням</h2><span class="small muted" id="s-avg"></span></div>
+    <div class="tip num" id="tip"></div>
+    <div class="chart" id="chart" role="img"></div>
+    <div class="axis num" id="axis"></div>
+  </div>
+  <div class="card">
+    <h2>По категориям</h2>
+    <div id="cats"></div>
+  </div>
+  <div class="card" id="insights-card">
+    <h2>Что заметно</h2>
+    <div id="insights" style="display:flex;flex-direction:column;gap:10px"></div>
+  </div>
+  <div class="card">
+    <h2>Самые крупные траты</h2>
+    <div class="list" id="top"></div>
+  </div>
+</section>
+
+<!-- ===================== РАБОТА ===================== -->
+<section class="tab" id="tab-work" hidden>
+  <div class="top"><h1>Рабочие расходы</h1></div>
+  <div class="card owe">
+    <div class="lbl">Должны вернуть</div>
+    <div class="big num" id="w-sum"></div>
+    <div class="note" id="w-sub"></div>
+  </div>
+  <div class="card" id="w-card">
+    <div class="kv"><h2>Не возвращено</h2><button class="linkbtn" id="w-all">Снять все</button></div>
+    <div id="w-list"></div>
+    <div class="btns" id="w-btns">
+      <button class="btn" id="w-copy">📋 Копировать</button>
+      <button class="btn" id="w-share">📤 Отправить</button>
+    </div>
+    <button class="btn work" id="w-back">✅ Мне вернули деньги</button>
+  </div>
+  <div class="card">
+    <h2>Как записывать</h2>
+    <div class="note">Добавь в фразу «по работе»: <b>«5000 бензин по работе»</b>, <b>«12 тысяч канцелярия для офиса»</b>. Или включи кнопку «💼 По работе» перед записью. Рабочие траты не попадают в твои личные расходы, но уменьшают наличные, пока тебе их не вернут.</div>
+  </div>
+  <div class="card">
+    <h2>Возвраты</h2>
+    <div class="list" id="w-hist"></div>
+  </div>
+</section>
+
+<!-- ===================== ИСТОРИЯ ===================== -->
+<section class="tab" id="tab-hist" hidden>
+  <div class="top"><h1>История</h1></div>
+  <input class="search" id="h-q" type="search" placeholder="Поиск: такси, обед, аванс…" autocomplete="off">
+  <div class="chips" id="h-f"></div>
+  <div class="card" style="padding-top:4px"><div class="list" id="h-list"></div></div>
+</section>
+
+</div>
+
+<div class="tabbar"><nav role="tablist">
+  <button role="tab" data-tab="home" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M16 15h2M7 6V5a2 2 0 0 1 2-2h8"/></svg>Кошелёк</button>
+  <button role="tab" data-tab="stats" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Анализ</button>
+  <button role="tab" data-tab="work" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></svg>Работа</button>
+  <button role="tab" data-tab="hist" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>История</button>
+</nav></div>
+
+<div class="sheet" id="sheet" hidden><div class="sheet-bg" id="sheet-bg"></div><div class="sheet-card" role="dialog" aria-modal="true"><div class="grab"></div><div id="sheet-body" style="display:flex;flex-direction:column;gap:12px"></div></div></div>
+<div class="toast" id="toast" hidden role="status"><span id="toast-t"></span><button id="toast-b"></button></div>
+
+<script>
+"use strict";
+/* ===================== ОСНОВА ===================== */
+const tg = window.Telegram && window.Telegram.WebApp;
+const inTG = !!(tg && tg.initData);
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const fmt = n => Math.round(n).toLocaleString("ru-RU");
+const money = n => fmt(n) + " ₸";
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const DAY = 864e5;
+const day0 = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+const MONTHS = ["январь","февраль","март","апрель","май","июнь","июль","август","сентябрь","октябрь","ноябрь","декабрь"];
+const MONTHS_G = ["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
+const haptic = (t) => { try { tg && tg.HapticFeedback && (t === "ok" ? tg.HapticFeedback.notificationOccurred("success") : tg.HapticFeedback.impactOccurred("light")); } catch (e) {} };
+
+function applyTheme(){
+  if (inTG) document.documentElement.dataset.theme = tg.colorScheme === "dark" ? "dark" : "light";
+  const bg = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
+  if (inTG) { try { tg.setHeaderColor(bg); tg.setBackgroundColor(bg); tg.setBottomBarColor && tg.setBottomBarColor(bg); } catch (e) {} }
+}
+if (inTG) {
+  tg.ready(); tg.expand();
+  try { tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch (e) {}
+  applyTheme();
+  tg.onEvent && tg.onEvent("themeChanged", applyTheme);
+}
+
+/* ===================== ДАННЫЕ ===================== */
+/* Запись: {id, t (время, мс), a (сумма > 0), k, c (категория), n (заметка), w (1 — по работе), r (когда вернули), b (id возврата), d (для сверки: ±разница), init}
+ * k: out расход · in доход · save в копилку · take из копилки · back возврат с работы · fix сверка кошелька */
+const CAT = {};
+MoneyParse.CATS.forEach(c => CAT[c.id] = c);
+CAT.lost = {id: "lost", k: "out", e: "❓", l: "Не записано"};
+const SYS = {save: {e: "🐷", l: "В копилку"}, take: {e: "🐷", l: "Из копилки"}, back: {e: "💼", l: "Возврат с работы"}};
+
+let D = {v: 1, u: 0, e: [], s: {budget: 0, pct: 10, goal: 0, goalName: "", name: "", nudge: null, skipWelcome: false}};
+
+const KEY = "fin";
+const cloud = inTG && tg.CloudStorage && tg.isVersionAtLeast && tg.isVersionAtLeast("6.9") ? tg.CloudStorage : null;
+let saveTimer = null;
+function persist(now){
+  D.u = Date.now();
+  clearTimeout(saveTimer);
+  const run = () => {
+    const s = JSON.stringify(D);
+    try { localStorage.setItem("fin_data", s); } catch (e) {}
+    if (cloud) {
+      const parts = s.match(/[\s\S]{1,4000}/g) || [""];
+      parts.forEach((p, i) => cloud.setItem(KEY + "_" + i, p, () => {}));
+      cloud.setItem(KEY + "_n", String(parts.length), () => {});
+    }
+  };
+  if (now) run(); else saveTimer = setTimeout(run, 300);
+}
+document.addEventListener("visibilitychange", () => { if (document.hidden && saveTimer) { clearTimeout(saveTimer); saveTimer = null; persist(true); } });
+
+function loadAll(cb){
+  let local = null;
+  try { local = JSON.parse(localStorage.getItem("fin_data")); } catch (e) {}
+  if (!cloud) return cb(local);
+  let done = false;
+  const fin = v => { if (!done) { done = true; cb(v); } };
+  const to = setTimeout(() => fin(local), 4000);
+  cloud.getItem(KEY + "_n", (err, n) => {
+    n = parseInt(n);
+    if (err || !n) { clearTimeout(to); return fin(local); }
+    const keys = Array.from({length: n}, (_, i) => KEY + "_" + i);
+    cloud.getItems(keys, (e2, vals) => {
+      clearTimeout(to);
+      let c = null;
+      try { c = JSON.parse(keys.map(k => vals[k] || "").join("")); } catch (e) {}
+      fin(!c ? local : !local ? c : (c.u || 0) >= (local.u || 0) ? c : local);
+    });
+  });
+}
+
+/* ===================== РАСЧЁТЫ ===================== */
+function wallet(){
+  let s = 0;
+  for (const e of D.e) {
+    if (e.k === "in" || e.k === "take" || e.k === "back") s += e.a;
+    else if (e.k === "out" || e.k === "save") s -= e.a;
+    else if (e.k === "fix") s += e.d || 0;
+  }
+  return s;
+}
+const piggy = () => D.e.reduce((s, e) => s + (e.k === "save" ? e.a : e.k === "take" ? -e.a : 0), 0);
+const owedList = () => D.e.filter(e => e.k === "out" && e.w && !e.r).sort((a, b) => a.t - b.t);
+// личные траты: расходы не по работе + «не записано» при сверке
+const isSpend = e => (e.k === "out" && !e.w) || (e.k === "fix" && !e.init && e.d < 0);
+const spendAmt = e => e.k === "fix" ? -e.d : e.a;
+const isIncome = e => e.k === "in";
+const monthStart = (y, m) => new Date(y, m, 1).getTime();
+function inMonth(y, m){ const a = monthStart(y, m), b = monthStart(y, m + 1); return D.e.filter(e => e.t >= a && e.t < b); }
+
+function catOf(e){
+  if (SYS[e.k]) return SYS[e.k];
+  if (e.k === "fix") return e.init ? {e: "👛", l: "Начальный остаток"} : e.d < 0 ? CAT.lost : {e: "➕", l: "Нашлось при пересчёте"};
+  return CAT[e.c] || CAT[e.k === "in" ? "otherin" : "other"];
+}
+function amtHtml(e){
+  if (e.k === "out") return `<span class="am neg">−${money(e.a)}</span>`;
+  if (e.k === "in" || e.k === "back") return `<span class="am pos">+${money(e.a)}</span>`;
+  if (e.k === "save") return `<span class="am pig">→ ${money(e.a)}</span>`;
+  if (e.k === "take") return `<span class="am pig">← ${money(e.a)}</span>`;
+  return `<span class="am fix">${e.d < 0 ? "−" : "+"}${money(Math.abs(e.d))}</span>`;
+}
+const hm = t => new Date(t).toLocaleTimeString("ru-RU", {hour: "2-digit", minute: "2-digit"});
+const dm = t => new Date(t).toLocaleDateString("ru-RU", {day: "2-digit", month: "2-digit"});
+function dayLabel(t){
+  const diff = Math.round((day0(Date.now()) - day0(t)) / DAY);
+  if (diff === 0) return "Сегодня";
+  if (diff === 1) return "Вчера";
+  const d = new Date(t);
+  const s = d.toLocaleDateString("ru-RU", {weekday: "short"}) + ", " + d.getDate() + " " + MONTHS_G[d.getMonth()];
+  return d.getFullYear() !== new Date().getFullYear() ? s + " " + d.getFullYear() : s;
+}
+function rowHtml(e, withDate){
+  const c = catOf(e);
+  const title = e.n || c.l;
+  let sub = e.n ? c.l : "";
+  if (e.k === "out" && e.w) sub = (sub ? sub + " · " : "") + (e.r ? `<span class="tag ok">вернули</span>` : `<span class="tag w">по работе</span>`);
+  const when = withDate ? dm(e.t) + " " + hm(e.t) : hm(e.t);
+  sub = sub ? sub + " · " + when : when;
+  return `<button class="row-e" data-id="${e.id}"><span class="ic">${c.e}</span><span class="mid"><span class="nm">${esc(title)}</span><span class="sub">${sub}</span></span>${amtHtml(e)}</button>`;
+}
+
+/* ===================== ВВОД ===================== */
+let forceWork = false, parsed = [];
+function preview(){
+  const v = $("q").value.trim();
+  parsed = v ? MoneyParse.parse(v, forceWork) : [];
+  $("add").disabled = !parsed.length;
+  $("ex").hidden = !!v;
+  if (!v) { $("pv").innerHTML = ""; return; }
+  if (!parsed.length) { $("pv").innerHTML = `<div class="note">Не вижу сумму. Пример: «1500 обед», «70 тысяч аванс».</div>`; return; }
+  $("pv").innerHTML = parsed.map(p => {
+    let ic, lbl, am;
+    if (p.k === "fix") { ic = "👛"; lbl = "Пересчёт: в кошельке " + money(p.a); am = ""; }
+    else {
+      const c = p.k === "out" || p.k === "in" ? CAT[p.c] : SYS[p.k];
+      ic = c.e; lbl = c.l;
+      am = p.k === "out" ? "−" + money(p.a) : p.k === "in" || p.k === "back" ? "+" + money(p.a) : (p.k === "save" ? "→ 🐷 " : "← 🐷 ") + money(p.a);
+    }
+    const tags = [];
+    if (p.w) tags.push(`<span class="tag w">по работе</span>`);
+    if (p.t) tags.push(dayLabel(p.t));
+    return `<div class="pv-item"><span class="ic">${ic}</span><span class="mid"><span>${esc(p.n || lbl)}</span><small>${esc(p.n ? lbl : "")}${tags.length ? (p.n ? " · " : "") + tags.join(" · ") : ""}</small></span><span class="am num">${am}</span></div>`;
+  }).join("");
+}
+$("q").addEventListener("input", preview);
+$("q").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); submit(); } });
+$("add").addEventListener("click", submit);
+$("ex").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; $("q").value = b.textContent; preview(); $("q").focus(); });
+$("force-work").addEventListener("click", () => { forceWork = !forceWork; $("force-work").setAttribute("aria-pressed", forceWork); preview(); });
+
+function submit(){
+  preview();
+  if (!parsed.length) { $("q").focus(); return; }
+  addItems(parsed);
+  $("q").value = ""; forceWork = false; $("force-work").setAttribute("aria-pressed", "false"); preview();
+  $("q").blur();
+}
+
+function addItems(items){
+  const added = [];
+  for (const it of items) {
+    const e = {id: uid(), t: it.t || Date.now(), a: it.a, k: it.k};
+    if (it.k === "out" || it.k === "in") e.c = it.c;
+    if (it.n) e.n = it.n;
+    if (it.w && it.k === "out") e.w = 1;
+    if (it.k === "fix") {
+      e.d = it.a - wallet();
+      if (!e.d) { toast("Всё сходится до тенге 👌"); continue; }
+      e.a = Math.abs(e.d);
+      if (!D.e.length) e.init = 1;
+    }
+    D.e.push(e); added.push(e);
+    if (e.k === "back") reimburse(e, null);
+  }
+  if (!added.length) return;
+  D.e.sort((a, b) => a.t - b.t);
+  const inc = added.find(e => e.k === "in" && ["salary", "bonus", "side"].includes(e.c));
+  if (inc && D.s.pct > 0) D.s.nudge = {id: inc.id, a: Math.max(100, Math.round(inc.a * D.s.pct / 100 / 100) * 100), n: inc.n || CAT[inc.c].l, src: inc.a};
+  persist(); renderAll(); haptic("ok");
+  let msg;
+  if (added.length === 1) {
+    const e = added[0];
+    if (e.k === "fix") msg = e.d < 0 ? `Не записано ${money(e.a)}. Добавил в «Не записано»` : `Нашлось ${money(e.a)}. Баланс поправил`;
+    else if (e.k === "back") { const n = D.e.filter(x => x.b === e.id).length; msg = `Возврат ${money(e.a)}` + (n ? ` · закрыл трат: ${n}` : ""); }
+    else msg = `${catOf(e).e} ${e.n || catOf(e).l} · ${e.k === "out" ? "−" : e.k === "save" ? "в копилку " : "+"}${money(e.a)}`;
+  } else msg = `Записал ${added.length}: ${money(added.reduce((s, e) => s + e.a, 0))}`;
+  toast(msg, "Отменить", () => { const ids = new Set(added.map(e => e.id)); D.e = D.e.filter(e => !ids.has(e.id)); D.e.forEach(e => { if (ids.has(e.b)) { delete e.r; delete e.b; } }); if (D.s.nudge && ids.has(D.s.nudge.id)) D.s.nudge = null; persist(); renderAll(); });
+}
+
+// отметить рабочие траты возвращёнными: выбранные или старые по очереди, пока хватает суммы
+function reimburse(back, ids){
+  let list = owedList();
+  if (ids) list = list.filter(e => ids.has(e.id));
+  else { let s = 0; list = list.filter(e => (s + e.a <= back.a + 0.5) ? (s += e.a, true) : false); }
+  list.forEach(e => { e.r = back.t; e.b = back.id; });
+}
+
+/* ===================== ГОЛОС ===================== */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, listening = false;
+function srBroken(){ try { return localStorage.getItem("fin_sr_off") === "1"; } catch (e) { return false; } }
+function dictationHint(){
+  const h = $("hint");
+  h.innerHTML = `🎤 <b>Говори через клавиатуру iPhone.</b> Нажми на поле ввода, потом на микрофон внизу клавиатуры (справа от пробела) и скажи, например, «тысяча тенге такси». Затем нажми «Записать».<br><span class="muted">Если микрофона на клавиатуре нет: Настройки iPhone → Основные → Клавиатура → Включить диктовку.</span>`;
+  h.hidden = false;
+  $("q").focus();
+}
+function micUI(on){ listening = on; $("mic").classList.toggle("on", on); $("mic").setAttribute("aria-label", on ? "Остановить" : "Сказать голосом"); }
+$("mic").addEventListener("click", () => {
+  if (listening && rec) { try { rec.stop(); } catch (e) {} return; }
+  if (!SR || srBroken()) return dictationHint();
+  let finalText = "", gotAny = false;
+  try {
+    rec = new SR();
+    rec.lang = "ru-RU"; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
+    rec.onresult = ev => {
+      let t = "";
+      for (let i = 0; i < ev.results.length; i++) t += ev.results[i][0].transcript;
+      gotAny = true;
+      $("q").value = t; preview();
+      if (ev.results[ev.results.length - 1].isFinal) finalText = t;
+    };
+    rec.onerror = ev => {
+      micUI(false);
+      if (["not-allowed", "service-not-allowed", "audio-capture", "language-not-supported"].includes(ev.error)) {
+        try { localStorage.setItem("fin_sr_off", "1"); } catch (e) {}
+        dictationHint();
+      } else if (ev.error === "no-speech") toast("Ничего не услышал. Нажми 🎤 и скажи, например: «тысяча такси»");
+    };
+    rec.onend = () => {
+      micUI(false);
+      const t = (finalText || (gotAny ? $("q").value : "")).trim();
+      if (!t) return;
+      const items = MoneyParse.parse(t, forceWork);
+      if (items.length) { addItems(items); $("q").value = ""; forceWork = false; $("force-work").setAttribute("aria-pressed", "false"); preview(); }
+      else toast("Не услышал сумму, поправь текст и нажми «Записать»");
+    };
+    rec.start(); micUI(true); haptic();
+    $("hint").hidden = true;
+  } catch (e) { micUI(false); dictationHint(); }
+});
+
+/* ===================== ГЛАВНАЯ ===================== */
+function renderHome(){
+  const now = new Date();
+  $("h-date").textContent = now.toLocaleDateString("ru-RU", {weekday: "long", day: "numeric", month: "long"});
+  const w = wallet(), pg = piggy(), ow = owedList().reduce((s, e) => s + e.a, 0);
+  $("b-cash").textContent = money(w);
+  $("b-cash").classList.toggle("neg", w < 0);
+  $("p-piggy").querySelector("b").textContent = money(pg);
+  $("p-piggy").hidden = !pg && !D.s.goal;
+  $("p-owed").querySelector("b").textContent = money(ow);
+  $("p-owed").hidden = !ow;
+  $("btn-fix").hidden = !D.e.length;
+
+  // приветствие
+  if (!D.e.length && !D.s.skipWelcome) {
+    $("welcome").innerHTML = `<div class="card"><h3>Начнём с пересчёта 👛</h3>
+      <div class="note">Достань всю наличку и посчитай. Это точка отсчёта: дальше приложение будет знать, сколько у тебя должно быть, а пересчёт покажет, сколько ушло мимо записей.</div>
+      <div class="crow"><input id="w-start" type="text" inputmode="numeric" placeholder="Например, 23 500" aria-label="Сколько наличных сейчас" style="font-size:17px"><button class="btn primary" id="w-go">Готово</button></div>
+      <button class="linkbtn" id="w-skip" style="color:var(--muted);font-weight:500">Пропустить</button></div>`;
+    const go = () => { const a = Math.round(parseFloat($("w-start").value.replace(/[^\d.,]/g, "").replace(",", ".")) || 0); if (a < 0) return; D.e.push({id: uid(), t: Date.now(), k: "fix", a, d: a, init: 1}); persist(); renderAll(); toast("Отлично! Теперь записывай каждую трату"); };
+    $("w-go").onclick = go;
+    $("w-start").onkeydown = e => { if (e.key === "Enter") go(); };
+    $("w-skip").onclick = () => { D.s.skipWelcome = true; persist(); renderAll(); };
+  } else $("welcome").innerHTML = "";
+
+  // подсказка отложить
+  const nd = D.s.nudge;
+  if (nd && D.e.some(e => e.id === nd.id)) {
+    $("nudge").innerHTML = `<div class="card" style="background:var(--pig-soft)"><div style="font-size:15px">💡 Пришло <b>${money(nd.src)}</b> (${esc(nd.n)}). Отложи ${D.s.pct}% <b>сейчас</b>, пока деньги не разошлись.</div>
+      <div class="btns"><button class="btn pig" id="nd-yes">Отложить ${money(nd.a)}</button><button class="btn" id="nd-no">Не сейчас</button></div></div>`;
+    $("nd-yes").onclick = () => { D.s.nudge = null; addItems([{k: "save", a: nd.a, n: `${D.s.pct}% с «${nd.n}»`}]); };
+    $("nd-no").onclick = () => { D.s.nudge = null; persist(); renderHome(); };
+  } else { $("nudge").innerHTML = ""; if (nd) D.s.nudge = null; }
+
+  // бюджет и копилка
+  const parts = [];
+  const y = now.getFullYear(), m = now.getMonth();
+  const spentM = inMonth(y, m).filter(isSpend).reduce((s, e) => s + spendAmt(e), 0);
+  const spentT = D.e.filter(e => e.t >= day0(Date.now()) && isSpend(e)).reduce((s, e) => s + spendAmt(e), 0);
+  if (D.s.budget > 0) {
+    const daysIn = new Date(y, m + 1, 0).getDate(), today = now.getDate();
+    const daysLeft = daysIn - today + 1;
+    const leftBeforeToday = D.s.budget - (spentM - spentT);
+    const perDay = Math.max(0, leftBeforeToday / daysLeft);
+    const left = D.s.budget - spentM, over = left < 0;
+    const pct = Math.min(100, spentM / D.s.budget * 100);
+    let state;
+    if (over) state = `<span class="state bad">⚠ Лимит превышен на ${money(-left)}</span>`;
+    else if (spentT > perDay && perDay > 0) state = `<span class="state bad">⚠ Сегодня уже ${money(spentT)} из ${money(perDay)}</span>`;
+    else state = `<span class="state ok">✓ Сегодня можно ещё ${money(Math.max(0, perDay - spentT))}</span>`;
+    parts.push(`<div class="card"><div class="kv"><h2>Лимит на ${MONTHS[m]}</h2><span class="small muted num">${money(spentM)} из ${money(D.s.budget)}</span></div>
+      <div class="prog ${over ? "over" : ""}"><div style="width:${pct}%"></div></div>
+      <div class="kv"><span class="small muted">Осталось ${money(Math.max(0, left))} · дней: ${daysLeft}</span></div>${state}</div>`);
+  }
+  if (D.s.goal > 0) {
+    const pg2 = Math.max(0, pg), pct = Math.min(100, pg2 / D.s.goal * 100);
+    parts.push(`<div class="card"><div class="kv"><h2>🐷 ${esc(D.s.goalName || "Цель")}</h2><span class="small muted num">${Math.floor(pct)}%</span></div>
+      <div class="prog pig"><div style="width:${pct}%"></div></div>
+      <div class="kv"><span class="small muted num">${money(pg2)} из ${money(D.s.goal)}</span>${pg2 < D.s.goal ? `<span class="small muted num">ещё ${money(D.s.goal - pg2)}</span>` : `<span class="state ok">Цель собрана 🎉</span>`}</div></div>`);
+  }
+  if (!D.s.budget || !D.s.goal) {
+    if (D.e.length) parts.push(`<div class="card"><div class="note">${!D.s.budget ? "Поставь <b>лимит трат на месяц</b>, и я буду считать, сколько можно потратить сегодня." : ""}${!D.s.budget && !D.s.goal ? " " : ""}${!D.s.goal ? "Поставь <b>цель накопления</b>: на что копишь и сколько нужно." : ""}</div><button class="btn" id="plan-set">Настроить</button></div>`);
+  }
+  $("plan").innerHTML = parts.join("");
+  if ($("plan-set")) $("plan-set").onclick = openSettings;
+
+  const td = D.e.filter(e => e.t >= day0(Date.now())).slice().reverse();
+  $("today").innerHTML = td.length ? td.map(e => rowHtml(e)).join("") : `<div class="empty">Сегодня пока ничего. Потратил? Скажи или напиши сумму вверху.</div>`;
+  $("today-sum").textContent = spentT ? "потрачено " + money(spentT) : "";
+}
+$("btn-set").addEventListener("click", openSettings);
+$("btn-fix").addEventListener("click", openFix);
+$("p-owed").addEventListener("click", () => showTab("work"));
+$("p-piggy").addEventListener("click", openPiggy);
+
+/* ===================== АНАЛИЗ ===================== */
+let sm = {y: new Date().getFullYear(), m: new Date().getMonth()}, selDay = null;
+function renderStats(){
+  const {y, m} = sm;
+  const now = new Date(), isCur = y === now.getFullYear() && m === now.getMonth();
+  $("m-label").textContent = MONTHS[m][0].toUpperCase() + MONTHS[m].slice(1) + (y !== now.getFullYear() ? " " + y : "");
+  $("m-next").disabled = isCur;
+  const first = D.e.length ? new Date(D.e[0].t) : now;
+  $("m-prev").disabled = y < first.getFullYear() || (y === first.getFullYear() && m <= first.getMonth());
+  const E = inMonth(y, m);
+  const sp = E.filter(isSpend), inc = E.filter(isIncome);
+  const spent = sp.reduce((s, e) => s + spendAmt(e), 0), got = inc.reduce((s, e) => s + e.a, 0);
+  $("s-in").textContent = money(got);
+  $("s-out").textContent = money(spent);
+  $("s-diff").textContent = (got - spent >= 0 ? "+" : "−") + money(Math.abs(got - spent));
+  $("s-diff").style.color = got - spent >= 0 ? "var(--in)" : "var(--bad)";
+
+  // по дням
+  const daysIn = new Date(y, m + 1, 0).getDate(), lastDay = isCur ? now.getDate() : daysIn;
+  const byDay = Array(daysIn).fill(0);
+  sp.forEach(e => byDay[new Date(e.t).getDate() - 1] += spendAmt(e));
+  const avg = spent / Math.max(1, lastDay);
+  $("s-avg").textContent = spent ? "в среднем " + money(avg) + " в день" : "";
+  const perDay = D.s.budget > 0 ? D.s.budget / daysIn : 0;
+  const mx = Math.max(...byDay, perDay, 1);
+  $("chart").innerHTML = byDay.map((v, i) => `<button class="col ${!v ? "zero" : ""} ${i + 1 > lastDay ? "future" : ""} ${selDay === i ? "sel" : ""}" data-d="${i}" aria-label="${i + 1} ${MONTHS_G[m]}: ${money(v)}"><i style="height:${v / mx * 100}%"></i></button>`).join("")
+    + (perDay ? `<div class="ref" style="bottom:${perDay / mx * 100}%"><span>лимит в день</span></div>` : "");
+  $("chart").setAttribute("aria-label", `Траты по дням за ${MONTHS[m]}`);
+  $("axis").innerHTML = `<span>1</span><span>${Math.ceil(daysIn / 2)}</span><span>${daysIn}</span>`;
+  const tipFor = i => `<b>${i + 1} ${MONTHS_G[m]}</b>: ${money(byDay[i])}${perDay && byDay[i] > perDay ? ` <span class="state bad">выше лимита</span>` : ""}`;
+  if (selDay != null && selDay < daysIn) $("tip").innerHTML = tipFor(selDay);
+  else { const im = byDay.indexOf(Math.max(...byDay)); $("tip").innerHTML = spent ? `Больше всего — ${tipFor(im)}` : `<span class="muted">В этом месяце трат нет</span>`; }
+  $("chart").onclick = e => { const b = e.target.closest(".col"); if (!b) return; selDay = +b.dataset.d; renderStats(); };
+  $("chart").onpointerover = e => { const b = e.target.closest(".col"); if (b && e.pointerType === "mouse") $("tip").innerHTML = tipFor(+b.dataset.d); };
+
+  // по категориям
+  const by = {};
+  sp.forEach(e => { const c = e.k === "fix" ? "lost" : (e.c || "other"); (by[c] = by[c] || {s: 0, n: 0}); by[c].s += spendAmt(e); by[c].n++; });
+  const arr = Object.entries(by).sort((a, b) => b[1].s - a[1].s), cmx = arr.length ? arr[0][1].s : 1;
+  // прошлый месяц — для сравнения
+  const pm = m ? {y, m: m - 1} : {y: y - 1, m: 11};
+  const prev = {}; inMonth(pm.y, pm.m).filter(isSpend).forEach(e => { const c = e.k === "fix" ? "lost" : (e.c || "other"); prev[c] = (prev[c] || 0) + spendAmt(e); });
+  $("cats").innerHTML = arr.length ? arr.map(([c, v]) => {
+    const C = CAT[c] || CAT.other, pr = prev[c];
+    const ch = pr ? Math.round((v.s / pr - 1) * 100) : null;
+    return `<button class="cat ${c === "lost" ? "lost" : ""}" data-c="${c}"><span class="kv"><span>${C.e} ${C.l}</span><span class="am num">${money(v.s)}</span></span>
+      <span class="bar"><i style="width:${v.s / cmx * 100}%"></i></span>
+      <small>${Math.round(v.s / spent * 100)}% · ${v.n} шт.${ch != null && Math.abs(ch) >= 10 ? ` · ${ch > 0 ? "+" : ""}${ch}% к ${MONTHS_G[pm.m].replace(/я$/, "ю").replace(/а$/, "у")}` : ""}</small></button>`;
+  }).join("") : `<div class="empty">Пока пусто.</div>`;
+  $("cats").onclick = e => { const b = e.target.closest(".cat"); if (!b) return; hf = {kind: "all", cat: b.dataset.c, q: ""}; $("h-q").value = ""; showTab("hist"); };
+
+  // выводы
+  const ins = [];
+  const lost = by.lost ? by.lost.s : 0;
+  if (lost) ins.push(["❓", `<b>${money(lost)}</b> ушло мимо записей: пересчёт кошелька показал меньше, чем должно быть. Чаще всего это мелочи. Пробуй записывать сразу после оплаты.`]);
+  const small = sp.filter(e => e.k === "out" && e.a < 2000);
+  if (small.length >= 5) ins.push(["🪙", `Мелкие траты до 2 000 ₸: <b>${small.length} шт. на ${money(small.reduce((s, e) => s + e.a, 0))}</b>, это ${Math.round(small.reduce((s, e) => s + e.a, 0) / spent * 100)}% всех трат. По отдельности незаметно, вместе — заметно.`]);
+  if (arr.length) { const [c, v] = arr[0]; if (c !== "lost") ins.push([CAT[c].e, `Больше всего уходит на «${CAT[c].l}»: <b>${money(v.s)}</b>${isCur && lastDay < daysIn && v.n >= 3 ? `. В таком темпе за месяц будет ~${money(v.s / lastDay * daysIn)}` : ""}.`]); }
+  const grow = arr.filter(([c, v]) => prev[c] && v.s > prev[c] * 1.3 && v.s - prev[c] > 5000).sort((a, b) => (b[1].s - prev[b[0]]) - (a[1].s - prev[a[0]]))[0];
+  if (grow) ins.push(["📈", `«${(CAT[grow[0]] || CAT.other).l}» выросли на <b>${money(grow[1].s - prev[grow[0]])}</b> по сравнению с прошлым месяцем.`]);
+  if (by.smoke && by.smoke.s > 0) ins.push(["🚬", `Сигареты и алкоголь: <b>${money(by.smoke.s)}</b> за месяц, это примерно ${money(by.smoke.s / lastDay * 365)} в год.`]);
+  const work = E.filter(e => e.k === "out" && e.w).reduce((s, e) => s + e.a, 0);
+  if (work) ins.push(["💼", `Своих денег на работу: <b>${money(work)}</b>. В личные траты не входят.`]);
+  const saved = E.filter(e => e.k === "save").reduce((s, e) => s + e.a, 0) - E.filter(e => e.k === "take").reduce((s, e) => s + e.a, 0);
+  if (saved > 0) ins.push(["🐷", `Отложено в копилку: <b>${money(saved)}</b>${got ? ` (${Math.round(saved / got * 100)}% дохода)` : ""}. Так держать.`]);
+  else if (got && !saved) ins.push(["🐷", `В этом месяце ничего не отложено. Попробуй правило: с каждой зарплаты сразу ${D.s.pct || 10}% в копилку.`]);
+  $("insights").innerHTML = ins.map(([e, t]) => `<div class="ins"><span class="e">${e}</span><span>${t}</span></div>`).join("");
+  $("insights-card").hidden = !ins.length;
+
+  const top = sp.filter(e => e.k === "out").sort((a, b) => b.a - a.a).slice(0, 5);
+  $("top").innerHTML = top.length ? top.map(e => rowHtml(e, true)).join("") : `<div class="empty">Пока пусто.</div>`;
+}
+$("m-prev").addEventListener("click", () => { sm.m--; if (sm.m < 0) { sm.m = 11; sm.y--; } selDay = null; renderStats(); });
+$("m-next").addEventListener("click", () => { sm.m++; if (sm.m > 11) { sm.m = 0; sm.y++; } selDay = null; renderStats(); });
+
+/* ===================== РАБОТА ===================== */
+let wSel = null;   // выбранные для отчёта id (null — все)
+function renderWork(){
+  const list = owedList();
+  if (wSel) wSel = new Set([...wSel].filter(id => list.some(e => e.id === id)));
+  const sel = e => !wSel || wSel.has(e.id);
+  const total = list.reduce((s, e) => s + e.a, 0);
+  $("w-sum").textContent = money(total);
+  $("w-sub").textContent = list.length ? `${list.length} ${plural(list.length, "трата", "траты", "трат")} · самая ранняя ${dayLabel(list[0].t).toLowerCase()}${Date.now() - list[0].t >= 2 * DAY ? ` (${Math.floor((Date.now() - list[0].t) / DAY)} дн. назад)` : ""}` : "Всё вернули 👍";
+  $("w-card").hidden = !list.length;
+  $("w-list").innerHTML = list.map(e => `<label class="chk"><input type="checkbox" data-id="${e.id}" ${sel(e) ? "checked" : ""}><span class="mid"><span>${esc(e.n || catOf(e).l)}</span><span class="small muted">${dayLabel(e.t)}</span></span><span class="am num">${money(e.a)}</span></label>`).join("");
+  const sum = list.filter(sel).reduce((s, e) => s + e.a, 0), cnt = list.filter(sel).length;
+  $("w-all").textContent = cnt === list.length ? "Снять все" : "Выбрать все";
+  $("w-back").textContent = cnt === list.length ? `✅ Мне вернули ${money(sum)}` : `✅ Вернули выбранные: ${money(sum)}`;
+  ["w-copy", "w-share", "w-back"].forEach(id => $(id).disabled = !cnt);
+  const backs = D.e.filter(e => e.k === "back").slice().reverse();
+  $("w-hist").innerHTML = backs.length ? backs.map(b => rowHtml(b, true)).join("") : `<div class="empty">Возвратов пока не было.</div>`;
+}
+$("w-list").addEventListener("change", e => {
+  const id = e.target.dataset.id; if (!id) return;
+  if (!wSel) wSel = new Set(owedList().map(x => x.id));
+  e.target.checked ? wSel.add(id) : wSel.delete(id);
+  renderWork();
+});
+$("w-all").addEventListener("click", () => { const list = owedList(); const allSel = !wSel || wSel.size === list.length; wSel = allSel ? new Set() : null; renderWork(); });
+function selectedWork(){ const list = owedList(); return wSel ? list.filter(e => wSel.has(e.id)) : list; }
+function report(){
+  const list = selectedWork();
+  const total = list.reduce((s, e) => s + e.a, 0);
+  const lines = [`Расходы из личных средств${D.s.name ? " — " + D.s.name : ""}`];
+  if (list.length) lines.push(`Период: ${new Date(list[0].t).toLocaleDateString("ru-RU")} – ${new Date(list[list.length - 1].t).toLocaleDateString("ru-RU")}`);
+  lines.push("");
+  list.forEach((e, i) => lines.push(`${i + 1}. ${dm(e.t)} — ${e.n || catOf(e).l} — ${money(e.a)}`));
+  lines.push("", `Итого к возмещению: ${money(total)}`);
+  return lines.join("\n").replace(/ /g, " ");
+}
+$("w-copy").addEventListener("click", () => copy(report(), "Отчёт скопирован. Вставь его в сообщение начальнику"));
+$("w-share").addEventListener("click", () => {
+  const text = report();
+  if (inTG && tg.openTelegramLink) tg.openTelegramLink("https://t.me/share/url?url=" + encodeURIComponent(text));
+  else if (navigator.share) navigator.share({text}).catch(() => {});
+  else copy(text, "Отчёт скопирован");
+});
+$("w-back").addEventListener("click", () => {
+  const list = selectedWork(), sum = list.reduce((s, e) => s + e.a, 0);
+  openSheet(`<h3>Тебе вернули деньги</h3>
+    <div class="note">Отмечу ${list.length} ${plural(list.length, "трату", "траты", "трат")} как возвращённые, а сумма вернётся в кошелёк.</div>
+    <div class="field"><label for="bk-a">Сколько вернули, ₸</label><input id="bk-a" type="text" inputmode="numeric" value="${sum}"></div>
+    <div class="btns"><button class="btn" data-close>Отмена</button><button class="btn work" id="bk-ok">Готово</button></div>`);
+  $("bk-ok").onclick = () => {
+    const a = numVal("bk-a"); if (!a) return;
+    const b = {id: uid(), t: Date.now(), k: "back", a, n: "Возврат за " + list.length + " " + plural(list.length, "трату", "траты", "трат")};
+    D.e.push(b); reimburse(b, new Set(list.map(e => e.id))); wSel = null;
+    persist(); closeSheet(); renderAll(); haptic("ok");
+    toast(a < sum ? `Вернули ${money(a)} из ${money(sum)}. Разница ${money(sum - a)} осталась на тебе` : `Записал возврат ${money(a)} 👍`);
+  };
+});
+function plural(n, one, few, many){ const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 10 || b >= 20) ? few : many; }
+
+/* ===================== ИСТОРИЯ ===================== */
+let hf = {kind: "all", cat: null, q: ""}, hLimit = 150;
+const HF = [["all", "Все"], ["out", "Расходы"], ["in", "Доходы"], ["work", "По работе"], ["pig", "Копилка"]];
+function renderHist(){
+  $("h-f").innerHTML = HF.map(([k, l]) => `<button class="chip" data-k="${k}" aria-pressed="${hf.kind === k && !hf.cat}">${l}</button>`).join("")
+    + (hf.cat ? `<button class="chip" data-k="cat" aria-pressed="true">${(CAT[hf.cat] || CAT.other).e} ${(CAT[hf.cat] || CAT.other).l} ✕</button>` : "");
+  const q = hf.q.trim().toLowerCase().replace(/ё/g, "е");
+  let L = D.e.slice().reverse().filter(e => {
+    if (hf.cat) return hf.cat === "lost" ? (e.k === "fix" && !e.init && e.d < 0) : (e.k === "out" && e.c === hf.cat);
+    if (hf.kind === "out" && e.k !== "out") return false;
+    if (hf.kind === "in" && !(e.k === "in" || e.k === "back")) return false;
+    if (hf.kind === "work" && !(e.w || e.k === "back")) return false;
+    if (hf.kind === "pig" && !(e.k === "save" || e.k === "take")) return false;
+    return true;
+  });
+  if (q) L = L.filter(e => ((e.n || "") + " " + catOf(e).l + " " + e.a).toLowerCase().replace(/ё/g, "е").includes(q));
+  if (!L.length) { $("h-list").innerHTML = `<div class="empty" style="padding:12px 0">${D.e.length ? "Ничего не нашлось." : "Записей пока нет."}</div>`; return; }
+  const show = L.slice(0, hLimit);
+  let html = "", cur = null, i = 0;
+  while (i < show.length) {
+    cur = day0(show[i].t);
+    const group = [];
+    while (i < show.length && day0(show[i].t) === cur) group.push(show[i++]);
+    const sp = D.e.filter(e => day0(e.t) === cur && isSpend(e)).reduce((s, e) => s + spendAmt(e), 0);
+    html += `<div class="dayh"><span>${dayLabel(cur)}</span><span class="num">${sp ? "−" + money(sp) : ""}</span></div>` + group.map(e => rowHtml(e)).join("");
+  }
+  if (L.length > hLimit) html += `<button class="btn" id="h-more" style="margin-top:10px">Показать ещё</button>`;
+  $("h-list").innerHTML = html;
+  if ($("h-more")) $("h-more").onclick = () => { hLimit += 150; renderHist(); };
+}
+$("h-f").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.k === "cat") hf.cat = null; else { hf.kind = b.dataset.k; hf.cat = null; } renderHist(); });
+$("h-q").addEventListener("input", () => { hf.q = $("h-q").value; renderHist(); });
+
+/* ===================== РЕДАКТИРОВАНИЕ ===================== */
+document.addEventListener("click", e => { const r = e.target.closest(".row-e"); if (r) editEntry(r.dataset.id); });
+const KINDS = [["out", "Расход"], ["in", "Доход"], ["save", "В копилку"], ["take", "Из копилки"], ["back", "Возврат"]];
+function localDT(t){ const d = new Date(t); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); }
+function numVal(id){ return Math.round(parseFloat(String($(id).value).replace(/\s/g, "").replace(/[^\d.,]/g, "").replace(",", ".")) || 0); }
+function editEntry(id){
+  const e = D.e.find(x => x.id === id); if (!e) return;
+  if (e.k === "fix") {
+    const c = catOf(e);
+    openSheet(`<h3>${c.e} ${c.l}</h3><div class="note">${e.init ? "Сколько наличных было, когда ты начал вести учёт." : e.d < 0 ? "При пересчёте в кошельке оказалось меньше, чем по записям. Если вспомнил, на что ушло, запиши эти траты и удали эту запись." : "При пересчёте денег оказалось больше, чем по записям."}</div>
+      <div class="kv"><span class="muted">${dayLabel(e.t)}, ${hm(e.t)}</span><b class="num">${e.d < 0 ? "−" : "+"}${money(Math.abs(e.d))}</b></div>
+      <div class="btns"><button class="btn danger" id="ed-del">Удалить</button><button class="btn" data-close>Закрыть</button></div>`);
+    $("ed-del").onclick = () => del(e);
+    return;
+  }
+  let k = e.k, w = !!e.w;
+  const catOpts = kk => MoneyParse.CATS.filter(c => c.k === kk).map(c => `<option value="${c.id}" ${c.id === e.c ? "selected" : ""}>${c.e} ${c.l}</option>`).join("");
+  openSheet(`<h3>Запись</h3>
+    <div class="seg" id="ed-k">${KINDS.map(([v, l]) => `<button data-v="${v}" aria-pressed="${v === k}">${l}</button>`).join("")}</div>
+    <div class="grid2"><div class="field"><label for="ed-a">Сумма, ₸</label><input id="ed-a" type="text" inputmode="numeric" value="${e.a}"></div>
+    <div class="field" id="ed-cw"><label for="ed-c">Категория</label><select id="ed-c"></select></div></div>
+    <div class="field"><label for="ed-n">Заметка</label><input id="ed-n" type="text" value="${esc(e.n || "")}" maxlength="80"></div>
+    <div class="field"><label for="ed-t">Когда</label><input id="ed-t" type="datetime-local" value="${localDT(e.t)}"></div>
+    <label class="switch" id="ed-ww"><input type="checkbox" id="ed-w" ${w ? "checked" : ""}> 💼 По работе (должны вернуть)</label>
+    <div class="note" id="ed-r"></div>
+    <div class="btns"><button class="btn danger" id="ed-del">Удалить</button><button class="btn primary" id="ed-ok">Сохранить</button></div>`);
+  const sync = () => {
+    $("ed-k").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === k));
+    const hasCat = k === "out" || k === "in";
+    $("ed-cw").hidden = !hasCat;
+    if (hasCat) { const cur = $("ed-c").value; $("ed-c").innerHTML = catOpts(k); if (cur && CAT[cur] && CAT[cur].k === k) $("ed-c").value = cur; }
+    $("ed-ww").hidden = k !== "out";
+    $("ed-r").innerHTML = k === "out" && e.r ? `Возвращено ${dayLabel(e.r).toLowerCase()}. <button class="linkbtn" id="ed-unr">Отметить как не возвращённую</button>` : k === "back" ? `Этим возвратом закрыто трат: ${D.e.filter(x => x.b === e.id).length}.` : "";
+    if ($("ed-unr")) $("ed-unr").onclick = () => { delete e.r; delete e.b; persist(); renderAll(); sync(); };
+  };
+  $("ed-k").onclick = ev => { const b = ev.target.closest("button"); if (!b) return; k = b.dataset.v; sync(); };
+  sync();
+  $("ed-del").onclick = () => del(e);
+  $("ed-ok").onclick = () => {
+    const a = numVal("ed-a"); if (!a) { $("ed-a").focus(); return; }
+    const wasBack = e.k === "back";
+    e.a = a; e.k = k;
+    if (k === "out" || k === "in") e.c = $("ed-c").value; else delete e.c;
+    const n = $("ed-n").value.trim(); if (n) e.n = n; else delete e.n;
+    const t = new Date($("ed-t").value).getTime(); if (t) e.t = t;
+    if (k === "out" && $("ed-w").checked) e.w = 1; else { delete e.w; delete e.r; delete e.b; }
+    if (wasBack && k !== "back") D.e.forEach(x => { if (x.b === e.id) { delete x.r; delete x.b; } });
+    D.e.sort((x, y) => x.t - y.t);
+    persist(); closeSheet(); renderAll(); toast("Сохранено");
+  };
+}
+function del(e){
+  const i = D.e.indexOf(e); if (i < 0) return;
+  D.e.splice(i, 1);
+  const unl = D.e.filter(x => x.b === e.id); unl.forEach(x => { delete x.r; delete x.b; });
+  persist(); closeSheet(); renderAll();
+  toast("Удалено", "Вернуть", () => { D.e.splice(i, 0, e); unl.forEach(x => { x.r = e.t; x.b = e.id; }); persist(); renderAll(); });
+}
+
+/* ===================== ПЕРЕСЧЁТ, КОПИЛКА, НАСТРОЙКИ ===================== */
+function openFix(){
+  const w = wallet();
+  openSheet(`<h3>Пересчёт кошелька</h3>
+    <div class="note">Посчитай все наличные и впиши сумму. Если окажется меньше, чем по записям, разница попадёт в «Не записано». Так видно, сколько денег ушло незаметно.</div>
+    <div class="kv"><span class="muted">По записям должно быть</span><b class="num">${money(w)}</b></div>
+    <div class="field"><label for="fx-a">Сколько на самом деле, ₸</label><input id="fx-a" type="text" inputmode="numeric" placeholder="${Math.max(0, w)}"></div>
+    <div class="btns"><button class="btn" data-close>Отмена</button><button class="btn primary" id="fx-ok">Готово</button></div>`);
+  setTimeout(() => $("fx-a") && $("fx-a").focus(), 250);
+  $("fx-ok").onclick = () => { if ($("fx-a").value.trim() === "") return; const a = numVal("fx-a"); closeSheet(); addItems([{k: "fix", a}]); };
+}
+function openPiggy(){
+  const pg = piggy();
+  openSheet(`<h3>🐷 Копилка: ${money(pg)}</h3>
+    <div class="note">Отложенные деньги не считаются наличными на руках, чтобы не было соблазна их потратить. Голосом: «отложил 5000», «взял из копилки 3000».</div>
+    <div class="field"><label for="pg-a">Сумма, ₸</label><input id="pg-a" type="text" inputmode="numeric"></div>
+    <div class="btns"><button class="btn" id="pg-take">Взять</button><button class="btn pig" id="pg-save">Отложить</button></div>
+    ${D.s.goal ? "" : `<button class="linkbtn" id="pg-goal">Поставить цель накопления →</button>`}`);
+  $("pg-save").onclick = () => { const a = numVal("pg-a"); if (!a) return; closeSheet(); addItems([{k: "save", a}]); };
+  $("pg-take").onclick = () => { const a = numVal("pg-a"); if (!a) return; closeSheet(); addItems([{k: "take", a}]); };
+  if ($("pg-goal")) $("pg-goal").onclick = openSettings;
+}
+function openSettings(){
+  const s = D.s;
+  openSheet(`<h3>Настройки</h3>
+    <div class="field"><label for="st-b">Лимит личных трат на месяц, ₸</label><input id="st-b" type="text" inputmode="numeric" value="${s.budget || ""}" placeholder="Например, 150000"></div>
+    <div class="grid2">
+      <div class="field"><label for="st-gn">На что копишь</label><input id="st-gn" type="text" value="${esc(s.goalName)}" placeholder="Подушка, телефон…" maxlength="40"></div>
+      <div class="field"><label for="st-g">Сколько нужно, ₸</label><input id="st-g" type="text" inputmode="numeric" value="${s.goal || ""}"></div>
+    </div>
+    <div class="field"><label for="st-p">Предлагать откладывать с зарплаты, %</label><input id="st-p" type="text" inputmode="numeric" value="${s.pct}"></div>
+    <div class="field"><label for="st-n">Твоё имя для отчёта на работе</label><input id="st-n" type="text" value="${esc(s.name)}" placeholder="Необязательно" maxlength="60"></div>
+    <button class="btn primary" id="st-ok">Сохранить</button>
+    <hr>
+    <h2>Данные</h2>
+    <div class="note">${cloud ? "Записи хранятся в облаке Telegram: видны только тебе и не пропадут при смене телефона." : "Записи хранятся в этом браузере. Время от времени сохраняй резервную копию."} Всего записей: ${D.e.length}.</div>
+    <div class="btns"><button class="btn" id="st-csv">Таблица (CSV)</button><button class="btn" id="st-bak">Резервная копия</button></div>
+    <button class="btn" id="st-res">Восстановить из копии</button>
+    <button class="btn danger" id="st-wipe">Удалить все записи</button>`);
+  $("st-ok").onclick = () => {
+    s.budget = numVal("st-b"); s.goal = numVal("st-g"); s.goalName = $("st-gn").value.trim(); s.pct = Math.min(90, numVal("st-p")); s.name = $("st-n").value.trim();
+    persist(); closeSheet(); renderAll(); toast("Сохранено");
+  };
+  $("st-csv").onclick = () => {
+    const kindName = {out: "Расход", in: "Доход", save: "В копилку", take: "Из копилки", back: "Возврат с работы", fix: "Пересчёт"};
+    const rows = [["Дата", "Время", "Тип", "Категория", "Заметка", "Сумма", "По работе", "Возвращено"]].concat(D.e.map(e => [
+      new Date(e.t).toLocaleDateString("ru-RU"), hm(e.t), kindName[e.k], catOf(e).l, e.n || "",
+      e.k === "fix" ? e.d : (e.k === "out" || e.k === "save" ? -e.a : e.a), e.w ? "да" : "", e.r ? new Date(e.r).toLocaleDateString("ru-RU") : ""]));
+    const csv = rows.map(r => r.map(x => /[;"\n]/.test(String(x)) ? `"${String(x).replace(/"/g, '""')}"` : x).join(";")).join("\n");
+    download("koshelek.csv", "﻿" + csv, "text/csv", "Таблица скопирована. Вставь её в Excel или Google Таблицы");
+  };
+  $("st-bak").onclick = () => download("koshelek-backup.json", JSON.stringify(D), "application/json", "Копия скопирована. Сохрани её, например, в «Избранное» Telegram");
+  $("st-res").onclick = () => {
+    openSheet(`<h3>Восстановить из копии</h3><div class="note">Вставь текст резервной копии. Текущие записи заменятся.</div>
+      <div class="field"><textarea id="rs-t" rows="6" placeholder='{"v":1,...}'></textarea></div>
+      <div class="btns"><button class="btn" data-close>Отмена</button><button class="btn primary" id="rs-ok">Восстановить</button></div>`);
+    $("rs-ok").onclick = () => {
+      try { const x = JSON.parse($("rs-t").value); if (!x || !Array.isArray(x.e)) throw 0; D = {v: 1, u: 0, e: x.e, s: Object.assign({}, D.s, x.s || {})}; persist(true); closeSheet(); renderAll(); toast("Восстановлено: " + D.e.length + " записей"); }
+      catch (e) { toast("Не похоже на резервную копию"); }
+    };
+  };
+  $("st-wipe").onclick = () => confirmBox("Удалить все записи? Это нельзя отменить.", ok => { if (!ok) return; D.e = []; D.s.nudge = null; D.s.skipWelcome = false; persist(true); closeSheet(); renderAll(); toast("Все записи удалены"); });
+}
+
+/* ===================== ВСПОМОГАТЕЛЬНОЕ ===================== */
+function confirmBox(text, cb){ if (inTG && tg.showConfirm && tg.isVersionAtLeast("6.2")) tg.showConfirm(text, cb); else cb(window.confirm(text)); }
+function copy(text, msg){
+  const fallback = () => { const ta = document.createElement("textarea"); ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand("copy"); } catch (e) {} ta.remove(); return ok; };
+  const done = ok => { if (ok) toast(msg || "Скопировано"); else showText(text); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => done(true), () => done(fallback()));
+  else done(fallback());
+}
+function showText(text){
+  openSheet(`<h3>Скопируй вручную</h3><div class="field"><textarea rows="8" readonly id="cp-t"></textarea></div><button class="btn" data-close>Готово</button>`);
+  $("cp-t").value = text; $("cp-t").select();
+}
+function download(name, text, type, copyMsg){
+  if (inTG) return copy(text, copyMsg);   // в Telegram на iPhone файлы не скачиваются — копируем
+  try { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], {type})); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+  catch (e) { copy(text, copyMsg); }
+}
+let toastTimer = null;
+function toast(text, action, fn){
+  $("toast-t").textContent = text;
+  const b = $("toast-b");
+  b.hidden = !action; b.textContent = action || "";
+  b.onclick = () => { $("toast").hidden = true; fn && fn(); };
+  $("toast").hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $("toast").hidden = true, action ? 6000 : 3500);
+}
+function openSheet(html){
+  $("sheet-body").innerHTML = html;
+  $("sheet").hidden = false;
+  $("toast").hidden = true;
+  if (inTG && tg.BackButton) { tg.BackButton.show(); }
+}
+function closeSheet(){
+  $("sheet").hidden = true; $("sheet-body").innerHTML = "";
+  if (inTG && tg.BackButton) tg.BackButton.hide();
+}
+$("sheet-bg").addEventListener("click", closeSheet);
+$("sheet").addEventListener("click", e => { if (e.target.closest("[data-close]")) closeSheet(); });
+if (inTG && tg.BackButton) tg.BackButton.onClick(closeSheet);
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("sheet").hidden) closeSheet(); });
+
+/* ===================== ВКЛАДКИ ===================== */
+let tab = "home";
+function showTab(t){
+  tab = t;
+  document.querySelectorAll(".tab").forEach(s => s.hidden = s.id !== "tab-" + t);
+  document.querySelectorAll(".tabbar button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === t));
+  if (t === "hist") hLimit = 150;
+  renderAll();
+  window.scrollTo(0, 0);
+}
+document.querySelector(".tabbar").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { haptic(); showTab(b.dataset.tab); } });
+function renderAll(){
+  if (tab === "home") renderHome();
+  else if (tab === "stats") renderStats();
+  else if (tab === "work") renderWork();
+  else renderHist();
+}
+
+/* ===================== ЗАПУСК ===================== */
+loadAll(v => {
+  if (v && Array.isArray(v.e)) { D.e = v.e; D.u = v.u || 0; Object.assign(D.s, v.s || {}); }
+  // ?add=текст — запись из бота или ярлыка iPhone
+  const p = new URLSearchParams(location.search);
+  let add = p.get("add");
+  const sp = inTG && tg.initDataUnsafe && tg.initDataUnsafe.start_param;
+  if (!add && sp && sp.startsWith("add_")) { try { add = decodeURIComponent(escape(atob(sp.slice(4).replace(/-/g, "+").replace(/_/g, "/")))); } catch (e) {} }
+  renderAll();
+  if (add) { $("q").value = add; preview(); }
+});
+// новый день — обновить «сегодня»
+let lastDay = day0(Date.now());
+setInterval(() => { if (day0(Date.now()) !== lastDay) { lastDay = day0(Date.now()); renderAll(); } }, 60000);
+
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
