@@ -38,8 +38,13 @@ function Shell() {
   const done = useCallback((m: string) => setToast(m), []);
   const clearToast = useCallback(() => setToast(null), []);
 
-  useEffect(() => watchSystemTheme(() => settings?.theme ?? "system"), [settings?.theme]);
-  useEffect(() => window.scrollTo(0, 0), [tab]);
+  useEffect(() => {
+    const stop = watchSystemTheme(() => settings?.theme ?? "system");
+    return () => stop();
+  }, [settings?.theme]);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [tab]);
 
   if (!ready) return <Spinner label="Загружаю ваши финансы…" />;
   if (error?.status === 403) return <Gate icon="🔒" title="Это личное приложение" text="Доступ есть только у владельца. Ваш аккаунт не подходит." />;
