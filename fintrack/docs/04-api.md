@@ -1,0 +1,78 @@
+# 04. API
+
+Базовый путь: `/api/v1`. Все эндпоинты требуют `Authorization: tma <initData>` владельца (см. `05-security.md`).
+Суммы в JSON — строки в тенге с двумя знаками (`"4500.00"`), на вход также принимаются числа и строки вроде `"4 500"` или `"4500,5"`. Даты — ISO 8601. Ошибки отдаются как `{"error": "<код>", "detail": "<понятный текст на русском>"}`.
+
+Статус: ✅ реализовано и покрыто тестами, 🔜 запланировано (номер фазы).
+
+## Служебное
+| Метод | Путь | Описание | Статус |
+|---|---|---|---|
+| GET | `/healthz` | Проверка живости (без авторизации, без данных) | ✅ |
+| GET | `/api/v1/me` | Проверка входа и настройки владельца | ✅ |
+| PATCH | `/api/v1/settings` | Тема, уведомления, порог крупной траты | ✅ |
+| GET | `/api/v1/system/integrity` | Сверка кэша остатков с проводками | ✅ |
+
+## Кошельки
+| Метод | Путь | Описание | Статус |
+|---|---|---|---|
+| GET | `/wallets?include_archived=` | Список с остатками | ✅ |
+| POST | `/wallets` | Создать (имя, тип, валюта, начальный остаток, псевдонимы) | ✅ |
+| PATCH | `/wallets/{id}` | Изменить имя, тип, начальный остаток, псевдонимы, порядок | ✅ |
+| POST | `/wallets/{id}/archive`, `/unarchive` | Архив без потери истории | ✅ |
+| POST | `/wallets/{id}/reconcile` | `{actual, confirm}`: без `confirm` показывает расхождение, с `confirm=true` создаёт корректировку | ✅ |
+| GET | `/wallets/{id}/reconciliations` | История сверок | ✅ |
+
+## Категории
+| GET | `/categories` | ✅ |
+|---|---|---|
+| POST | `/categories` | ✅ |
+| PATCH | `/categories/{id}` (имя, иконка, архив) | ✅ |
+
+## Операции
+| Метод | Путь | Описание | Статус |
+|---|---|---|---|
+| GET | `/transactions` | Фильтры: `date_from, date_to, kind, wallet_id, category_id, q, include_voided`; пагинация `limit, before_id` | ✅ |
+| POST | `/transactions` | Создать. Заголовок `Idempotency-Key` | ✅ |
+| GET | `/transactions/{id}` | Одна операция с проводками | ✅ |
+| PUT | `/transactions/{id}` | Правка; в теле `version` (иначе 409) | ✅ |
+| DELETE | `/transactions/{id}` | Отмена (void) | ✅ |
+| POST | `/transactions/{id}/restore` | Отменить отмену | ✅ |
+| GET | `/transactions/{id}/audit` | История изменений | ✅ |
+| POST | `/parse` | Фраза → черновики операций (тот же разборщик, что у бота) | 🔜 Ф3 |
+
+Тело создания:
+```json
+{"kind": "expense", "amount": "4500", "wallet_id": 1, "category_id": 5,
+ "occurred_at": "2026-11-30T12:00:00+05:00", "description": "Продукты"}
+{"kind": "transfer", "amount": "20000", "wallet_id": 1, "to_wallet_id": 2,
+ "to_amount": null}
+```
+`to_amount` нужен только при переводе между разными валютами.
+
+## Аналитика и дашборд
+| Метод | Путь | Описание | Статус |
+|---|---|---|---|
+| GET | `/dashboard?period=day\|week\|month\|year` | Остатки, «свободно», доход, расход, сбережения за период, последние операции | ✅ (бюджет, цели и индекс добавятся в Ф4) |
+| GET | `/analytics/summary?period=&date=` | Доход, расход, сбережения, норма сбережений, средний расход в день, крупнейшая операция, топ-категория, сравнение с прошлым периодом | ✅ |
+| GET | `/analytics/timeseries?period=&date=` | Доход и расход по дням (день, неделя, месяц) или по месяцам (год) | ✅ |
+| GET | `/analytics/categories?period=&date=&kind=` | Разбивка по категориям с долями | ✅ |
+| GET | `/analytics/wallets?period=&date=` | Сравнение кошельков: остаток, приход, расход за период | ✅ |
+| GET | `/analytics/balance?period=&date=` | Динамика чистого капитала на конец каждого дня | ✅ |
+
+## Бюджеты, цели, коуч (🔜 Ф4)
+`GET/PUT/DELETE /budgets?month=`, `POST /budgets/copy`, `GET /budgets/status?month=`; `GET/POST/PATCH /goals`, `POST /goals/{id}/contributions`; `GET /coach/insights`; `GET /score`.
+
+## Импорт (🔜 Ф5; перенос из Кошелька — ✅ уже)
+| POST | `/imports/koshelek` | `{backup: "<JSON>", confirm}`: предпросмотр или перенос | ✅ |
+|---|---|---|---|
+| POST | `/imports` | Загрузка CSV/XLSX → предпросмотр | 🔜 Ф5 |
+| GET | `/imports`, `/imports/{id}` | История и строки | 🔜 Ф5 |
+| PATCH | `/imports/{id}/rows` | Решения импорт/пропуск | 🔜 Ф5 |
+| POST | `/imports/{id}/commit`, `/cancel` | | 🔜 Ф5 |
+
+## Банки (🔜 Ф5)
+`GET /banking/providers` (реестр со статусами «нет официального доступа»), `GET /banking/connections`.
+
+## Бот (🔜 Ф3)
+`POST /telegram/webhook/{path_secret}`.
