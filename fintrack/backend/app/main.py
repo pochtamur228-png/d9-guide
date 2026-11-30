@@ -6,11 +6,12 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app.api import analytics, categories, imports, planning, settings, telegram, transactions, wallets
+from app.api import analytics, banking, categories, imports, planning, settings, telegram, transactions, wallets
 from app.config import get_settings
 from app.security.deps import require_owner
 from app.security.ratelimit import RateLimitMiddleware
 from app.services.ledger import LedgerError
+import integrations.banking  # noqa: F401  (регистрирует провайдеров)
 
 log = logging.getLogger("fintrack")
 
@@ -61,7 +62,7 @@ def create_app() -> FastAPI:
 
     api = APIRouter(prefix="/api/v1", dependencies=[Depends(require_owner)])
     for r in (settings.router, wallets.router, categories.router, transactions.router, analytics.router,
-              imports.router, planning.router):
+              imports.router, planning.router, banking.router):
         api.include_router(r)
     app.include_router(api)
     app.include_router(telegram.router)

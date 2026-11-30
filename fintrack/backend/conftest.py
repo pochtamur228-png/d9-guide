@@ -26,7 +26,7 @@ from app.db import get_engine  # noqa: E402
 from app.main import create_app  # noqa: E402
 from app.security.telegram_auth import sign_init_data  # noqa: E402
 
-HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+HERE = os.path.dirname(os.path.abspath(__file__))
 DATA_TABLES = ("goal_contributions, financial_goals, budgets, reconciliations, import_rows, transaction_audit_log, "
                "transaction_entries, transactions, import_batches, banking_sync_logs, banking_connections, "
                "notifications, bot_pending_actions, wallets")

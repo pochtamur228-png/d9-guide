@@ -42,7 +42,7 @@ AUDIT_ACTORS = ("app", "bot", "import", "legacy", "system")
 THEMES = ("dark", "light", "system")
 GOAL_STATUSES = ("active", "achieved", "archived")
 NOTIF_STATUSES = ("pending", "sent", "failed", "skipped")
-IMPORT_FORMATS = ("csv", "xlsx", "koshelek_json")
+IMPORT_FORMATS = ("csv", "xlsx", "koshelek_json", "banking")
 IMPORT_STATUSES = ("preview", "committed", "cancelled")
 IMPORT_DECISIONS = ("import", "skip")
 PENDING_STATUSES = ("pending", "confirmed", "cancelled", "expired")
@@ -297,7 +297,9 @@ class ImportRow(Base):
     __tablename__ = "import_rows"
     __table_args__ = (
         CheckConstraint(_in("decision", IMPORT_DECISIONS), name="ck_import_rows_decision"),
+        CheckConstraint("kind IS NULL OR kind IN ('income', 'expense', 'transfer')", name="ck_import_rows_kind"),
         UniqueConstraint("batch_id", "row_no", name="uq_import_rows_batch_row"),
+        Index("ix_import_rows_external_key", "external_key"),
     )
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     batch_id: Mapped[int] = mapped_column(ForeignKey("import_batches.id", ondelete="CASCADE"))
@@ -312,6 +314,11 @@ class ImportRow(Base):
     decision: Mapped[str] = mapped_column(String(10), default="import", server_default="import")
     error: Mapped[str | None] = mapped_column(String(300))
     transaction_id: Mapped[int | None] = mapped_column(ForeignKey("transactions.id", ondelete="RESTRICT"))
+    # Фаза 5
+    to_wallet_id: Mapped[int | None] = mapped_column(ForeignKey("wallets.id", ondelete="RESTRICT"))
+    category_auto: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+    duplicate_reason: Mapped[str | None] = mapped_column(String(200))
+    external_key: Mapped[str | None] = mapped_column(String(80))
 
 
 class BotPendingAction(Base):

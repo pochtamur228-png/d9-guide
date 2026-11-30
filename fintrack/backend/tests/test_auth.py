@@ -1,7 +1,7 @@
 import re
 import time
 
-from tests.conftest import init_data
+from conftest import init_data
 
 
 def test_owner_ok(client):
