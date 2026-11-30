@@ -53,15 +53,28 @@
 ## Аналитика и дашборд
 | Метод | Путь | Описание | Статус |
 |---|---|---|---|
-| GET | `/dashboard?period=day\|week\|month\|year` | Остатки, «свободно», доход, расход, сбережения за период, последние операции | ✅ (бюджет, цели и индекс добавятся в Ф4) |
+| GET | `/dashboard?period=day\|week\|month\|year` | Остатки, «свободно», доход, расход, сбережения за период, последние операции, бюджеты, цели, индекс | ✅ |
 | GET | `/analytics/summary?period=&date=` | Доход, расход, сбережения, норма сбережений, средний расход в день, крупнейшая операция, топ-категория, сравнение с прошлым периодом | ✅ |
 | GET | `/analytics/timeseries?period=&date=` | Доход и расход по дням (день, неделя, месяц) или по месяцам (год) | ✅ |
 | GET | `/analytics/categories?period=&date=&kind=` | Разбивка по категориям с долями | ✅ |
 | GET | `/analytics/wallets?period=&date=` | Сравнение кошельков: остаток, приход, расход за период | ✅ |
 | GET | `/analytics/balance?period=&date=` | Динамика чистого капитала на конец каждого дня | ✅ |
 
-## Бюджеты, цели, коуч (🔜 Ф4)
-`GET/PUT/DELETE /budgets?month=`, `POST /budgets/copy`, `GET /budgets/status?month=`; `GET/POST/PATCH /goals`, `POST /goals/{id}/contributions`; `GET /coach/insights`; `GET /score`.
+## Бюджеты, цели, коуч ✅
+| Метод | Путь | Описание |
+|---|---|---|
+| GET | `/budgets?month=YYYY-MM` | Бюджеты месяца: лимит, потрачено, остаток, %, уровень (ok/warn/danger/over); траты вне бюджетов |
+| PUT | `/budgets` | `{month, category_id \| null, limit}` — создать или изменить (null — общий бюджет месяца) |
+| DELETE | `/budgets/{id}` | Удалить |
+| POST | `/budgets/copy` | `{from_month, to_month}` — скопировать, существующие не перезаписываются |
+| GET | `/budgets/suggestions?month=` | Средние траты за прошлые полные месяцы (без истории — пусто) |
+| GET/POST | `/goals` | Цели с прогрессом, рекомендуемым взносом и тем, где лежат деньги; предупреждение, если отложенное потрачено |
+| PATCH | `/goals/{id}` | Имя, сумма, дата (`clear_target_date`) |
+| POST | `/goals/{id}/contributions` | `{wallet_id, amount}`: `+` отложить, `−` снять. Сумма резервов на кошельке ≤ его остатка |
+| GET | `/goals/{id}/contributions` | История |
+| POST | `/goals/{id}/archive` | Архив, резервы снимаются записями с минусом |
+| GET | `/coach/insights` | Советы с цифрами (evidence); при малой истории — только факты и «недостаточно данных» |
+| GET | `/score` | Индекс 0–100, факторы, веса, пояснения, оговорка |
 
 ## Импорт (🔜 Ф5; перенос из Кошелька — ✅ уже)
 | POST | `/imports/koshelek` | `{backup: "<JSON>", confirm}`: предпросмотр или перенос | ✅ |

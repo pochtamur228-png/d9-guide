@@ -2,16 +2,11 @@ import { useMemo, useState } from "react";
 import { api, ApiError, newIdempotencyKey, type Tx } from "../lib/api";
 import { fmtMoney, normalizeAmount } from "../lib/money";
 import { useStore } from "../lib/store";
+import { fromInputValue, toInputValue } from "../lib/time";
 import { confirmDialog, haptic } from "../lib/telegram";
 import { Button, Field, inputCls, Segmented, Sheet, cx } from "./ui";
 
 type FormKind = "expense" | "income" | "transfer";
-
-function toLocalInput(iso?: string): string {
-  const d = iso ? new Date(iso) : new Date();
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
 
 export function TxForm({ open, onClose, tx, onSaved }: { open: boolean; onClose: () => void; tx?: Tx | null; onSaved: (msg: string) => void }) {
   if (!open) return null;
@@ -19,7 +14,8 @@ export function TxForm({ open, onClose, tx, onSaved }: { open: boolean; onClose:
 }
 
 function TxFormInner({ onClose, tx, onSaved }: { onClose: () => void; tx: Tx | null; onSaved: (msg: string) => void }) {
-  const { activeWallets, wallets, categories, bump } = useStore();
+  const { activeWallets, wallets, categories, bump, settings } = useStore();
+  const tz = settings?.timezone ?? "Asia/Almaty";
   const isAdjustment = tx?.kind === "adjustment";
   const [kind, setKind] = useState<FormKind>(tx && tx.kind !== "adjustment" ? tx.kind : "expense");
   const [amount, setAmount] = useState(tx ? tx.amount.replace(/\.00$/, "").replace("-", "") : "");
@@ -27,7 +23,7 @@ function TxFormInner({ onClose, tx, onSaved }: { onClose: () => void; tx: Tx | n
   const [toWalletId, setToWalletId] = useState<number | "">(tx?.to_wallet_id ?? "");
   const [toAmount, setToAmount] = useState(tx?.to_amount?.replace(/\.00$/, "") ?? "");
   const [categoryId, setCategoryId] = useState<number | null>(tx?.category_id ?? null);
-  const [when, setWhen] = useState(toLocalInput(tx?.occurred_at));
+  const [when, setWhen] = useState(() => toInputValue(tx?.occurred_at, tz));
   const [description, setDescription] = useState(tx?.description ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -62,7 +58,7 @@ function TxFormInner({ onClose, tx, onSaved }: { onClose: () => void; tx: Tx | n
       to_wallet_id: kind === "transfer" ? toWalletId : null,
       to_amount: crossCurrency ? normalizeAmount(toAmount) : null,
       category_id: kind === "transfer" ? null : categoryId,
-      occurred_at: new Date(when).toISOString(),
+      occurred_at: fromInputValue(when, tz),
       description: description.trim(),
     };
     try {
@@ -209,7 +205,7 @@ function TxFormInner({ onClose, tx, onSaved }: { onClose: () => void; tx: Tx | n
         </div>
       )}
 
-      <Field label="Дата и время">
+      <Field label="Дата и время" hint={tz === "Asia/Almaty" ? "Время Алматы" : `Часовой пояс: ${tz}`}>
         <input type="datetime-local" className={inputCls} value={when} onChange={(e) => setWhen(e.target.value)} />
       </Field>
       <Field label="Описание">

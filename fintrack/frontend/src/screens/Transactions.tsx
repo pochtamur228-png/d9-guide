@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Card, Empty, ErrorBox, inputCls, Spinner, Toggle, cx } from "../components/ui";
-import { dayHeader, TxRow } from "../components/TxRow";
+import { TxRow } from "../components/TxRow";
+import { dayHeader } from "../lib/time";
 import { api, ApiError, type Tx } from "../lib/api";
 import { useStore } from "../lib/store";
 
@@ -10,7 +11,8 @@ interface Page {
 }
 
 export function Transactions({ onOpenTx }: { onOpenTx: (tx: Tx) => void }) {
-  const { version, activeWallets, categories } = useStore();
+  const { version, activeWallets, categories, settings } = useStore();
+  const tz = settings?.timezone ?? "Asia/Almaty";
   const [kind, setKind] = useState("");
   const [walletId, setWalletId] = useState("");
   const [categoryId, setCategoryId] = useState("");
@@ -70,7 +72,7 @@ export function Transactions({ onOpenTx }: { onOpenTx: (tx: Tx) => void }) {
 
   const groups: { day: string; items: Tx[] }[] = [];
   for (const t of items) {
-    const day = dayHeader(t.occurred_at);
+    const day = dayHeader(t.occurred_at, tz);
     if (!groups.length || groups[groups.length - 1].day !== day) groups.push({ day, items: [] });
     groups[groups.length - 1].items.push(t);
   }
