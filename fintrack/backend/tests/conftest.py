@@ -9,6 +9,10 @@ os.environ.update({
     "FINTRACK_DATABASE_URL": os.environ.get(
         "FINTRACK_TEST_DATABASE_URL", "postgresql+psycopg://fintrack:fintrack@localhost:5432/fintrack_test"),
     "FINTRACK_RATE_LIMIT_PER_MINUTE": "100000",
+    "FINTRACK_WEBHOOK_PATH_SECRET": "p" * 40,
+    "FINTRACK_WEBHOOK_HEADER_SECRET": "h" * 40,
+    "FINTRACK_CRON_SECRET": "c" * 40,
+    "FINTRACK_PUBLIC_URL": "https://fintrack.test",
 })
 
 import pytest  # noqa: E402
@@ -57,6 +61,39 @@ def _clean():
         c.execute(text("UPDATE categories SET is_archived = false"))
         c.execute(text("DELETE FROM owner_settings; INSERT INTO owner_settings (id) VALUES (1)"))
     yield
+
+
+class FakeTelegram:
+    """Записывает вызовы Bot API вместо отправки в Telegram."""
+
+    def __init__(self):
+        self.calls: list[tuple[str, dict]] = []
+        self._mid = 100
+
+    def call(self, method, **params):
+        self.calls.append((method, params))
+        if method == "sendMessage":
+            self._mid += 1
+            return {"message_id": self._mid}
+        return True
+
+    def sent(self, method=None):
+        return [p for m, p in self.calls if method is None or m == method]
+
+    def texts(self):
+        return [p.get("text", "") for m, p in self.calls if m in ("sendMessage", "editMessageText")]
+
+
+@pytest.fixture(autouse=True)
+def tg():
+    from app.bot import handlers
+    from app.bot.telegram import set_telegram
+
+    fake = FakeTelegram()
+    set_telegram(fake)
+    handlers._seen_updates.clear()
+    yield fake
+    set_telegram(None)
 
 
 @pytest.fixture(scope="session")

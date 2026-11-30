@@ -1,19 +1,32 @@
 from datetime import date, datetime, time, timedelta
 
-from fastapi import APIRouter, Depends, Header, Query
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, Query
 from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from app.api.common import commit
+from app.bot.telegram import get_telegram
 from app.db import get_session
 from app.models import Transaction, TransactionAuditLog, TransactionEntry
 from app.schemas import AuditOut, TransactionIn, TransactionOut, TransactionPage, TransactionUpdate
-from app.services import ledger
+from app.services import ledger, notifications
 from app.services.ledger import LedgerError, TxInput
 from app.timeutil import tz
 
 router = APIRouter(prefix="/transactions")
+
+
+def _notify(tx_ids: list[int]) -> None:
+    """После ответа клиенту: крупная трата и пороги бюджета (своя сессия БД)."""
+    gen = get_session()
+    db = next(gen)
+    try:
+        notifications.after_transactions(db, get_telegram(), tx_ids)
+    except Exception:
+        db.rollback()
+    finally:
+        gen.close()
 
 
 def _inp(b: TransactionIn) -> TxInput:
@@ -65,7 +78,7 @@ def list_transactions(
 
 
 @router.post("", response_model=TransactionOut, status_code=201)
-def create(body: TransactionIn, db: Session = Depends(get_session),
+def create(body: TransactionIn, background: BackgroundTasks, db: Session = Depends(get_session),
            idempotency_key: str | None = Header(default=None, max_length=100)):
     try:
         tx, _ = ledger.create_transaction(db, _inp(body), source="manual", actor="app",
@@ -80,6 +93,7 @@ def create(body: TransactionIn, db: Session = Depends(get_session),
         if existing is None:
             raise
         tx = ledger.load(db, existing)
+    background.add_task(_notify, [tx.id])
     return TransactionOut.of(ledger.load(db, tx.id))
 
 
@@ -89,9 +103,10 @@ def get_one(tx_id: int, db: Session = Depends(get_session)):
 
 
 @router.put("/{tx_id}", response_model=TransactionOut)
-def update(tx_id: int, body: TransactionUpdate, db: Session = Depends(get_session)):
+def update(tx_id: int, body: TransactionUpdate, background: BackgroundTasks, db: Session = Depends(get_session)):
     ledger.update_transaction(db, tx_id, _inp(body), body.version, actor="app")
     commit(db)
+    background.add_task(_notify, [tx_id])
     return TransactionOut.of(ledger.load(db, tx_id))
 
 

@@ -74,5 +74,7 @@
 ## Банки (🔜 Ф5)
 `GET /banking/providers` (реестр со статусами «нет официального доступа»), `GET /banking/connections`.
 
-## Бот (🔜 Ф3)
-`POST /telegram/webhook/{path_secret}`.
+## Бот и уведомления ✅
+| POST | `/telegram/webhook/{path_secret}` | Вебхук Telegram. Нужен секрет в пути и заголовок `X-Telegram-Bot-Api-Secret-Token`, иначе 404 |
+|---|---|---|
+| POST | `/internal/cron/{secret}` | Запуск плановых уведомлений извне (если нет worker). Снаружи закрыт Caddy, по умолчанию выключен |

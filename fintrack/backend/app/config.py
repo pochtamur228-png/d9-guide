@@ -17,12 +17,20 @@ class Settings(BaseSettings):
 
     webhook_path_secret: str = ""
     webhook_header_secret: str = ""
+    cron_secret: str = ""  # для внешнего запуска уведомлений (если нет worker-процесса)
+
+    public_url: str = ""  # https://fintrack.example.com — адрес бэкенда для вебхука
+    webapp_url: str = ""  # адрес Mini App (по умолчанию public_url + "/")
 
     base_currency: str = "KZT"
     timezone: str = "Asia/Almaty"
 
     rate_limit_per_minute: int = 120
     max_upload_bytes: int = 5 * 1024 * 1024
+
+    @property
+    def mini_app_url(self) -> str:
+        return self.webapp_url or (self.public_url.rstrip("/") + "/" if self.public_url else "")
 
     @property
     def is_production(self) -> bool:

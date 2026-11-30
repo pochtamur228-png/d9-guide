@@ -6,7 +6,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app.api import analytics, categories, imports, settings, transactions, wallets
+from app.api import analytics, categories, imports, settings, telegram, transactions, wallets
 from app.config import get_settings
 from app.security.deps import require_owner
 from app.security.ratelimit import RateLimitMiddleware
@@ -64,6 +64,7 @@ def create_app() -> FastAPI:
               imports.router):
         api.include_router(r)
     app.include_router(api)
+    app.include_router(telegram.router)
     return app
 
 
