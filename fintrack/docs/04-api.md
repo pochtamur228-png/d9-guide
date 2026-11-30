@@ -76,16 +76,22 @@
 | GET | `/coach/insights` | Советы с цифрами (evidence); при малой истории — только факты и «недостаточно данных» |
 | GET | `/score` | Индекс 0–100, факторы, веса, пояснения, оговорка |
 
-## Импорт (🔜 Ф5; перенос из Кошелька — ✅ уже)
-| POST | `/imports/koshelek` | `{backup: "<JSON>", confirm}`: предпросмотр или перенос | ✅ |
-|---|---|---|---|
-| POST | `/imports` | Загрузка CSV/XLSX → предпросмотр | 🔜 Ф5 |
-| GET | `/imports`, `/imports/{id}` | История и строки | 🔜 Ф5 |
-| PATCH | `/imports/{id}/rows` | Решения импорт/пропуск | 🔜 Ф5 |
-| POST | `/imports/{id}/commit`, `/cancel` | | 🔜 Ф5 |
+## Импорт ✅
+| Метод | Путь | Описание |
+|---|---|---|
+| POST | `/imports/koshelek` | `{backup, confirm}`: перенос из Кошелька (без confirm — предпросмотр) |
+| POST | `/imports` | multipart: `file` (.csv/.xlsx, до 5 МБ), `wallet_id` → партия в статусе `preview` с колонками и строками |
+| GET | `/imports` | История импорта |
+| GET | `/imports/{id}` | Партия и строки (`offset`, `limit`) |
+| PUT | `/imports/{id}/mapping` | Колонки: `date_col, date_format, mode (signed\|split), amount_col \| income_col+expense_col, description_cols, invert` |
+| PATCH | `/imports/{id}/rows` | `{rows: [{id, decision?, kind?, to_wallet_id?, category_id?}]}` |
+| POST | `/imports/{id}/commit` | Запись одной транзакцией БД; повтор ничего не дублирует |
+| POST | `/imports/{id}/cancel` | Отмена, содержимое выписки удаляется |
 
-## Банки (🔜 Ф5)
-`GET /banking/providers` (реестр со статусами «нет официального доступа»), `GET /banking/connections`.
+## Банки ✅ (только чтение)
+| GET | `/banking/providers` | Провайдеры и статус доступа (сейчас у всех «нет официального доступа») |
+|---|---|---|
+| GET | `/banking/connections` | Подключения (пока пусто) |
 
 ## Бот и уведомления ✅
 | POST | `/telegram/webhook/{path_secret}` | Вебхук Telegram. Нужен секрет в пути и заголовок `X-Telegram-Bot-Api-Secret-Token`, иначе 404 |

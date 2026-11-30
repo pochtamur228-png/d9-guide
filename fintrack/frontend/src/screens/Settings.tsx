@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ImportSheet } from "../components/ImportSheet";
 import { Button, Card, cx, Empty, Field, inputCls, SectionTitle, Segmented, Sheet, Toggle, WALLET_ICON, WALLET_TYPE_NAME } from "../components/ui";
 import { api, ApiError, type Category, type Settings as S, type Wallet, type WalletType } from "../lib/api";
 import { fmtMoney, isNegative, normalizeAmount } from "../lib/money";
@@ -210,7 +211,8 @@ function LegacySheet({ onClose, onDone }: { onClose: () => void; onDone: (m: str
 
 export function Settings({ onDone }: { onDone: (m: string) => void }) {
   const { settings, wallets, setSettings } = useStore();
-  const [sheet, setSheet] = useState<null | "categories" | "legacy" | { wallet: Wallet | null }>(null);
+  const [sheet, setSheet] = useState<null | "categories" | "legacy" | "import" | { wallet: Wallet | null }>(null);
+  const banks = useLoad<{ code: string; name: string; availability: string; note: string }[]>("/banking/providers");
   const [showArchived, setShowArchived] = useState(false);
   const [threshold, setThreshold] = useState<string | null>(null);
   const { error, run } = useSave(onDone);
@@ -267,8 +269,22 @@ export function Settings({ onDone }: { onDone: (m: string) => void }) {
       {error && <p className="mt-2 text-sm text-expense" role="alert">{error}</p>}
 
       <SectionTitle>Данные</SectionTitle>
-      <Card onClick={() => setSheet("legacy")}><p className="flex justify-between"><span>Перенести из «Кошелька»</span><span className="text-muted">›</span></p></Card>
-      <p className="mt-2 px-1 text-[12px] text-muted">Импорт банковских выписок (CSV/Excel) появится в следующей версии. Автоматического подключения к банкам нет: это делается только через официальные API банков, когда они станут доступны.</p>
+      <Card className="divide-y divide-line py-1">
+        <button className="flex min-h-12 w-full items-center justify-between text-left" onClick={() => setSheet("import")} disabled={!wallets.some((w) => w.is_active)}>
+          <span>Импорт выписки (CSV, Excel)</span><span className="text-muted">›</span>
+        </button>
+        <button className="flex min-h-12 w-full items-center justify-between text-left" onClick={() => setSheet("legacy")}>
+          <span>Перенести из «Кошелька»</span><span className="text-muted">›</span>
+        </button>
+      </Card>
+
+      <SectionTitle>Подключение банков</SectionTitle>
+      <Card className="text-[13px]">
+        {banks.data?.map((b) => (
+          <p key={b.code} className="flex justify-between gap-2 py-1"><span>{b.name}</span><span className="text-muted">{b.availability === "available" ? "доступно" : "нет официального доступа"}</span></p>
+        ))}
+        <p className="mt-2 text-[12px] text-muted">Автоматической синхронизации пока нет: банки не дают сторонним приложениям официальный доступ к личным операциям. Мы не просим пароли, коды из SMS и данные карт. Пока — импорт выписки.</p>
+      </Card>
 
       <SectionTitle>О приложении</SectionTitle>
       <Card className="text-[13px] text-muted">
@@ -278,6 +294,7 @@ export function Settings({ onDone }: { onDone: (m: string) => void }) {
 
       {sheet === "categories" && <CategoriesSheet onClose={() => setSheet(null)} onDone={onDone} />}
       {sheet === "legacy" && <LegacySheet onClose={() => setSheet(null)} onDone={onDone} />}
+      {sheet === "import" && <ImportSheet onClose={() => setSheet(null)} onDone={onDone} />}
       {sheet && typeof sheet === "object" && <WalletSheet wallet={sheet.wallet} onClose={() => setSheet(null)} onDone={onDone} />}
     </div>
   );

@@ -59,8 +59,8 @@ PostgreSQL 16. Все суммы — `BIGINT` в тиынах (`*_minor`). Вр�
 `id, kind, period_key, payload JSONB, status (pending|sent|failed|skipped), scheduled_for, sent_at, error`. `UNIQUE(kind, period_key)` защищает от дублей: например, `budget_90:food:2026-11` уходит один раз.
 
 ### import_batches / import_rows
-- `import_batches`: `id, filename, file_sha256, wallet_id, source_format (csv|xlsx|koshelek_json), mapping JSONB, status (preview|committed|cancelled), counts, created_at, committed_at`.
-- `import_rows`: `id, batch_id, row_no, raw JSONB, occurred_at, amount_minor, description, kind, category_id, duplicate_of_id, decision (import|skip), error, transaction_id`.
+- `import_batches`: `id, filename, file_sha256, wallet_id, source_format (csv|xlsx|koshelek_json|banking), mapping JSONB, status (preview|committed|cancelled), counts, created_at, committed_at`.
+- `import_rows`: `id, batch_id, row_no, raw JSONB, occurred_at, amount_minor, description, kind (income|expense|transfer), category_id, category_auto, to_wallet_id, external_key, duplicate_reason, decision (import|skip), error, transaction_id` (миграция 0002). У отменённых импортов строки удаляются.
 
 ### bot_pending_actions
 `id UUID, chat_id, message_id, payload JSONB, status (pending|confirmed|cancelled|expired), transaction_ids, created_at, expires_at`. Это черновики из бота, которые ждут кнопки «Сохранить».

@@ -208,6 +208,80 @@ export async function api<T>(path: string, opts: { method?: string; body?: unkno
   return body as T;
 }
 
+/** Загрузка файла (multipart). */
+export async function apiUpload<T>(path: string, form: FormData): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`/api/v1${path}`, { method: "POST", headers: { Authorization: `tma ${initData()}` }, body: form });
+  } catch {
+    throw new ApiError(0, "network", "Нет соединения с сервером. Проверьте интернет.");
+  }
+  const text = await res.text();
+  let body: unknown = null;
+  try {
+    body = text ? JSON.parse(text) : null;
+  } catch {
+    body = null;
+  }
+  if (!res.ok) {
+    const code = body && typeof body === "object" && "error" in body ? String((body as { error: unknown }).error) : "error";
+    throw new ApiError(res.status, code, res.status === 413 ? "Файл слишком большой" : messageFrom(body, res.status));
+  }
+  return body as T;
+}
+
+export interface ImportMapping {
+  date_col: number | null;
+  date_format: string | null;
+  mode: "signed" | "split";
+  amount_col: number | null;
+  income_col: number | null;
+  expense_col: number | null;
+  description_cols: number[];
+  invert: boolean;
+}
+
+export interface ImportRow {
+  id: number;
+  row_no: number;
+  cells: string[];
+  occurred_at: string | null;
+  amount: string | null;
+  description: string;
+  kind: "income" | "expense" | "transfer" | null;
+  to_wallet_id: number | null;
+  category_id: number | null;
+  category: string | null;
+  category_auto: boolean;
+  decision: "import" | "skip";
+  error: string | null;
+  duplicate_reason: string | null;
+  transaction_id: number | null;
+}
+
+export interface ImportBatch {
+  id: number;
+  filename: string;
+  format: string;
+  status: "preview" | "committed" | "cancelled";
+  wallet_id: number;
+  wallet: string;
+  currency: string;
+  total_rows: number;
+  to_import: number;
+  to_skip: number;
+  duplicate_rows: number;
+  error_rows: number;
+  imported_rows: number;
+  created_at: string;
+  committed_at: string | null;
+  headers?: string[];
+  mapping?: ImportMapping;
+  date_formats?: string[];
+  rows?: ImportRow[];
+  same_file_imported_before?: boolean;
+}
+
 export function newIdempotencyKey(): string {
   return typeof crypto !== "undefined" && "randomUUID" in crypto
     ? `app-${crypto.randomUUID()}`
