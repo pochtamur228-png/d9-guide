@@ -1,0 +1,26 @@
+# HTTPS-сертификат Caddy получает сам (Let's Encrypt), домен — из FINTRACK_DOMAIN.
+{$FINTRACK_DOMAIN} {
+	encode gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		-Server
+	}
+	# внешний cron не нужен: уведомления шлёт worker внутри
+	handle /internal/* {
+		respond 404
+	}
+	@backend path /api/* /telegram/* /healthz
+	handle @backend {
+		reverse_proxy backend:8000
+	}
+	# Mini App: статическая сборка (deploy/caddy.Dockerfile). CSP: только свои файлы и SDK Telegram,
+	# встраивание — только в клиенты Telegram.
+	handle {
+		header Content-Security-Policy "default-src 'self'; script-src 'self' https://telegram.org; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self' https://web.telegram.org https://*.web.telegram.org https://webk.telegram.org https://webz.telegram.org"
+		root * /srv/www
+		try_files {path} /index.html
+		file_server
+	}
+}

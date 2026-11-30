@@ -1,0 +1,13 @@
+# Прямые зависимости бэкенда. Точные версии всех пакетов — requirements.lock.
+fastapi>=0.115,<1
+uvicorn[standard]>=0.32
+sqlalchemy>=2.0.36,<2.1
+alembic>=1.14
+psycopg[binary]>=3.2
+pydantic>=2.9
+pydantic-settings>=2.6
+python-multipart>=0.0.17   # загрузка файлов импорта (Фаза 5)
+openpyxl>=3.1              # импорт Excel (Фаза 5)
+httpx>=0.27                # Telegram Bot API (Фаза 3) и тесты
+tzdata                     # база часовых поясов (Asia/Almaty) в slim-образах
+pytest>=8.3                # тесты
