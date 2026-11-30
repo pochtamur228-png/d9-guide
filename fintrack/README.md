@@ -14,7 +14,7 @@
 | [docs/04-api.md](docs/04-api.md) | API: что готово и что запланировано |
 | [docs/05-security.md](docs/05-security.md) | Модель безопасности |
 | [docs/06-roadmap.md](docs/06-roadmap.md) | План по фазам |
-| [docs/07-deploy-oracle.md](docs/07-deploy-oracle.md) | Тестовый сервер на Oracle Cloud: пошагово |
+| [docs/07-deploy-oracle.md](docs/07-deploy-oracle.md) | Тестовый сервер на Oracle Cloud: быстрый путь со скриптами и ручная установка |
 
 ## Локальный запуск бэкенда
 

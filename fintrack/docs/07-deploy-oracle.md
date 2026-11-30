@@ -4,6 +4,32 @@
 
 Что получится: `https://ваш-домен` → Caddy (HTTPS) → API и бот; PostgreSQL и уведомления работают на том же сервере.
 
+## Быстрый путь (≈25 минут, почти всё делают скрипты)
+
+1. **Oracle**: зарегистрируйтесь на https://signup.cloud.oracle.com (Home Region — например, Frankfurt; поменять потом нельзя).
+2. **Сервер**: Compute → Instances → **Create instance**:
+   - Image: **Ubuntu 24.04**; Shape: **Ampere VM.Standard.A1.Flex**, 1 OCPU, 6 GB (при *Out of capacity* — другой Availability Domain или **VM.Standard.E2.1.Micro**);
+   - **Add SSH keys → Save private key** (сохраните файл ключа);
+   - **Show advanced options → Management → Initialization script → Paste cloud-init script** → вставьте целиком файл [`deploy/oracle-init.sh`](../deploy/oracle-init.sh);
+   - Create. Запишите **Public IP**.
+3. **Порты в облаке**: Networking → Virtual Cloud Networks → ваша сеть → Security Lists → Default → **Add Ingress Rules**: Source CIDR `0.0.0.0/0`, IP Protocol TCP, Destination Port Range `80,443`.
+4. **Домен**: на https://www.duckdns.org войдите, создайте поддомен (например, `myfintrack`). Скопируйте **token** вверху страницы — IP скрипт пропишет сам.
+5. **Бот**: в https://t.me/BotFather → `/newbot` → скопируйте токен. Свой ID: https://t.me/userinfobot.
+6. **Установка** (через 5–7 минут после создания сервера):
+   ```bash
+   ssh -i путь/к/ключу.key ubuntu@PUBLIC_IP
+   cat FINTRACK_READY          # если файла нет — подождите ещё пару минут
+   cd ~/d9-guide/fintrack && ./install.sh
+   ```
+   Скрипт спросит домен, токен бота, Telegram ID и token DuckDNS. Остальное он сделает сам: пароли, HTTPS, бот, ежедневные бэкапы.
+7. Откройте бота → `/start` → напишите «такси 1500».
+
+Если что-то пошло не так — запустите `./install.sh` ещё раз (настройки и пароли сохраняются) или смотрите «Диагностику» ниже. Лог подготовки сервера: `cat /var/log/fintrack-init.log`.
+
+---
+
+## Ручная установка (если без скриптов)
+
 ## 1. Аккаунт и сервер
 
 1. Зарегистрируйтесь на oracle.com/cloud/free. Карта нужна только для проверки. Платные услуги не включайте (аккаунт остаётся «Always Free»).
