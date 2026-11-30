@@ -1,5 +1,5 @@
 """Бюджеты: факт против лимита за месяц (только расходы в базовой валюте)."""
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 
 from sqlalchemy import func, select
@@ -35,4 +35,29 @@ def status(db: Session, month: date) -> list[dict[str, Any]]:
                     "name": "Весь месяц" if cat is None else cat.name, "icon": "" if cat is None else cat.icon,
                     "limit_minor": b.limit_minor, "spent_minor": s,
                     "pct": round(s * 100 / b.limit_minor, 1)})
+    return out
+
+
+def suggestions(db: Session, month: date, months_back: int = 3) -> list[dict[str, Any]]:
+    """Предложения лимитов по реальной истории: среднее за последние полные месяцы, где были траты.
+    Нет истории — нет предложения (ничего не выдумываем)."""
+    m = month_start(month)
+    history: dict[int, list[int]] = {}
+    for i in range(1, months_back + 1):
+        mm = m
+        for _ in range(i):
+            mm = month_start(mm.replace(day=1) - timedelta(days=1))
+        for cid, s in spent_by_category(db, mm).items():
+            history.setdefault(cid, []).append(s)
+    cats = {c.id: c for c in db.scalars(select(Category).where(Category.kind == "expense"))}
+    out = []
+    for cid, vals in history.items():
+        c = cats.get(cid)
+        if c is None or c.is_archived:
+            continue
+        avg = sum(vals) // len(vals)
+        rounded = -(-avg // 100_000) * 100_000  # вверх до 1000 ₸
+        out.append({"category_id": cid, "name": c.name, "icon": c.icon, "months": len(vals),
+                    "average_minor": avg, "suggested_minor": rounded, "max_minor": max(vals)})
+    out.sort(key=lambda x: -x["average_minor"])
     return out

@@ -96,6 +96,18 @@ def tg():
     set_telegram(None)
 
 
+@pytest.fixture
+def db():
+    """Сессия БД для тестов сервисов; закрывается, чтобы не держать блокировки."""
+    from app.db import get_session
+
+    gen = get_session()
+    s = next(gen)
+    yield s
+    s.rollback()
+    gen.close()
+
+
 @pytest.fixture(scope="session")
 def app():
     return create_app()

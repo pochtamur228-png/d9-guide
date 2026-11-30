@@ -255,10 +255,15 @@ def dashboard(db: Session, period: Period) -> dict[str, Any]:
     by_currency: dict[str, int] = {}
     for w in ws:
         by_currency[w.currency] = by_currency.get(w.currency, 0) + w.current_balance_minor
-    reserved = int(db.scalar(
-        select(func.coalesce(func.sum(GoalContribution.amount_minor), 0))
-        .join(Wallet, Wallet.id == GoalContribution.wallet_id).where(Wallet.currency == base)
-    ) or 0)
+    # отложено на цели — не больше реального остатка кошелька (если отложенное потратили)
+    reserved = 0
+    for wid, amt in db.execute(
+        select(GoalContribution.wallet_id, func.sum(GoalContribution.amount_minor))
+        .join(Wallet, Wallet.id == GoalContribution.wallet_id)
+        .where(Wallet.currency == base, Wallet.is_active).group_by(GoalContribution.wallet_id)
+    ).all():
+        w = db.get(Wallet, wid)
+        reserved += min(int(amt or 0), max(w.current_balance_minor, 0))
     total = by_currency.get(base, 0)
     recent = db.scalars(
         select(Transaction).where(Transaction.status == "posted")

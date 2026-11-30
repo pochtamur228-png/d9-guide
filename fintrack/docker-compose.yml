@@ -34,14 +34,14 @@ services:
       backend: {condition: service_started}
 
   caddy:
-    image: caddy:2-alpine
+    build:
+      context: .
+      dockerfile: deploy/caddy.Dockerfile
     restart: unless-stopped
     ports: ["80:80", "443:443"]
     environment:
       FINTRACK_DOMAIN: ${FINTRACK_DOMAIN:?задайте FINTRACK_DOMAIN в .env}
     volumes:
-      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
-      - ./frontend/dist:/srv/www:ro
       - caddy_data:/data
       - caddy_config:/config
     depends_on: [backend]

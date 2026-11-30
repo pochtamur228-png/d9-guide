@@ -2,7 +2,6 @@ from datetime import date, datetime, time, timedelta
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Header, Query
 from sqlalchemy import or_, select
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from app.api.common import commit

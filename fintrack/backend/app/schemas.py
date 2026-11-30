@@ -1,5 +1,5 @@
 """Pydantic-схемы API. Суммы на входе — строка или целое (тенге), на выходе — строка '4500.00'."""
-from datetime import date, datetime, time
+from datetime import datetime, time
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, field_validator

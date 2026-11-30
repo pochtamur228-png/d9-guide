@@ -1,3 +1,4 @@
+import re
 import time
 
 from tests.conftest import init_data
@@ -55,10 +56,7 @@ def test_every_api_route_requires_auth(app, anon):
     for path, ops in app.openapi()["paths"].items():
         if not path.startswith("/api/"):
             continue
-        url = path
-        for p in ("{wallet_id}", "{tx_id}", "{category_id}"):
-            url = url.replace(p, "1")
-        assert "{" not in url, path
+        url = re.sub(r"\{[a-z_]+\}", "1", path)
         for method in ops:
             r = anon.request(method.upper(), url)
             assert r.status_code == 401, f"{method} {path} -> {r.status_code}"

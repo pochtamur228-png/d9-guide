@@ -1,21 +1,11 @@
 from datetime import date, datetime, time
 
-import pytest
 from sqlalchemy import select
 
-from app.db import get_session
 from app.models import Budget, FinancialGoal, GoalContribution, Notification, OwnerSettings
 from app.services import notifications
 from app.timeutil import tz
 from tests.test_analytics import API
-
-
-@pytest.fixture
-def db():
-    gen = get_session()
-    s = next(gen)
-    yield s
-    gen.close()
 
 
 def notes(tg):

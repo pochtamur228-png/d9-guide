@@ -1,0 +1,103 @@
+@import "tailwindcss";
+
+/* Дизайн-токены. Тёмная тема — по умолчанию, светлая — data-theme="light". */
+:root,
+[data-theme="dark"] {
+  --c-bg: #0b0d10;
+  --c-surface: #14171c;
+  --c-surface-2: #1c2027;
+  --c-border: #272c35;
+  --c-text: #f2f4f7;
+  --c-muted: #8b94a4;
+  --c-accent: #6d8dff;
+  --c-accent-text: #0b0d10;
+  --c-income: #3ddc91;
+  --c-expense: #ff7070;
+  --c-warn: #f5b946;
+  --c-transfer: #9aa8ff;
+  /* графики: пара проверена валидатором (дальтонизм, контраст) — не красно-зелёная */
+  --c-chart-in: #5a95ff;
+  --c-chart-out: #e07b2e;
+  --c-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset;
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  --c-bg: #f4f5f7;
+  --c-surface: #ffffff;
+  --c-surface-2: #eef0f3;
+  --c-border: #e1e4e9;
+  --c-text: #10141a;
+  --c-muted: #5b6676;
+  --c-accent: #3559e8;
+  --c-accent-text: #ffffff;
+  --c-income: #0b8a4d;
+  --c-expense: #cf2f2f;
+  --c-warn: #9a6400;
+  --c-transfer: #4a5bd4;
+  --c-chart-in: #2f6fe0;
+  --c-chart-out: #c8601a;
+  --c-shadow: 0 1px 2px rgba(16, 20, 26, 0.05);
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-bg: var(--c-bg);
+  --color-surface: var(--c-surface);
+  --color-surface-2: var(--c-surface-2);
+  --color-line: var(--c-border);
+  --color-fg: var(--c-text);
+  --color-muted: var(--c-muted);
+  --color-accent: var(--c-accent);
+  --color-on-accent: var(--c-accent-text);
+  --color-income: var(--c-income);
+  --color-expense: var(--c-expense);
+  --color-warn: var(--c-warn);
+  --color-transfer: var(--c-transfer);
+  --color-chart-in: var(--c-chart-in);
+  --color-chart-out: var(--c-chart-out);
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+html,
+body,
+#root {
+  background: var(--c-bg);
+  color: var(--c-text);
+  min-height: 100%;
+}
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+.num {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+.card {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: 18px;
+  box-shadow: var(--c-shadow);
+}
+.safe-bottom {
+  padding-bottom: max(env(safe-area-inset-bottom), 8px);
+}
+input,
+select,
+textarea {
+  font-size: 16px; /* без автозума на iOS */
+}
+:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

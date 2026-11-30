@@ -224,14 +224,12 @@ def test_commands(bot, client, mk, cat, tg):
     assert "Не знаю такой команды" in bot.last()
 
 
-def test_start_remembers_chat_for_notifications(bot):
+def test_start_remembers_chat_for_notifications(bot, db):
     from sqlalchemy import select
 
-    from app.db import get_session
     from app.models import OwnerSettings
 
     bot.send("/start")
-    db = next(get_session())
     assert db.scalar(select(OwnerSettings.notify_chat_id)) == OWNER
 
 
