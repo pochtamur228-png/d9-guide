@@ -74,7 +74,7 @@ export function Segmented<T extends string>({
           role="tab"
           aria-selected={value === o.value}
           className={cx(
-            "min-h-9 flex-1 rounded-lg px-2 text-[13px] font-semibold transition",
+            "min-h-10 flex-1 rounded-lg px-2 text-[13px] font-semibold transition",
             value === o.value ? "bg-surface text-fg shadow-sm" : "text-muted",
           )}
           onClick={() => {

@@ -132,7 +132,7 @@ export function Analytics() {
 
       {period !== "day" && (
         <>
-          <SectionTitle action={<button className="text-[13px] text-accent" onClick={() => setAsTable((v) => !v)}>{asTable ? "График" : "Таблицей"}</button>}>
+          <SectionTitle action={<button className="-my-2 min-h-11 min-w-11 px-2 text-[13px] text-accent" onClick={() => setAsTable((v) => !v)}>{asTable ? "График" : "Таблицей"}</button>}>
             Доходы и расходы
           </SectionTitle>
           <Card>

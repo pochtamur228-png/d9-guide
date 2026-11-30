@@ -230,7 +230,7 @@ export function Settings({ onDone }: { onDone: (m: string) => void }) {
       <Segmented value={settings.theme} onChange={(t) => { setSettings({ ...settings, theme: t }); void patch({ theme: t }); }}
         options={[{ value: "system", label: "Как в Telegram" }, { value: "dark", label: "Тёмная" }, { value: "light", label: "Светлая" }]} />
 
-      <SectionTitle action={<button className="text-[13px] text-accent" onClick={() => setSheet({ wallet: null })}>+ Добавить</button>}>Кошельки</SectionTitle>
+      <SectionTitle action={<button className="-my-2 min-h-11 min-w-11 px-2 text-[13px] text-accent" onClick={() => setSheet({ wallet: null })}>+ Добавить</button>}>Кошельки</SectionTitle>
       <Card className="py-1">
         {list.length === 0 ? <Empty icon="👛" title="Кошельков нет" text="Добавьте карту, наличные и сбережения." /> : list.map((w) => (
           <button key={w.id} className="flex min-h-14 w-full items-center gap-3 px-1 py-2 text-left" onClick={() => setSheet({ wallet: w })}>

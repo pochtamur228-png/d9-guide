@@ -2,6 +2,7 @@ from datetime import date, datetime, time, timedelta
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Header, Query
 from sqlalchemy import or_, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from app.api.common import commit
@@ -83,10 +84,13 @@ def create(body: TransactionIn, background: BackgroundTasks, db: Session = Depen
         tx, _ = ledger.create_transaction(db, _inp(body), source="manual", actor="app",
                                           idempotency_key=idempotency_key)
         commit(db)
-    except LedgerError as e:
+    except (LedgerError, IntegrityError) as e:
+        # конфликт ключа может всплыть и при flush, и при COMMIT — оба случая = «уже создано другим запросом»
         db.rollback()
-        if e.code != "integrity_error" or not idempotency_key:
+        if isinstance(e, LedgerError) and e.code != "integrity_error":
             raise
+        if not idempotency_key:
+            raise LedgerError("integrity_error", "Операция нарушает правила учёта и не сохранена", 409) from e
         # гонка двух одинаковых запросов: второй находит уже созданную операцию
         existing = db.scalar(select(Transaction.id).where(Transaction.idempotency_key == idempotency_key))
         if existing is None:

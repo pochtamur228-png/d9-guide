@@ -22,6 +22,13 @@ services:
       FINTRACK_DATABASE_URL: postgresql+psycopg://fintrack:${POSTGRES_PASSWORD}@db:5432/fintrack
     depends_on:
       db: {condition: service_healthy}
+    # здоров = миграции применены и API отвечает (uvicorn стартует только после alembic upgrade)
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
 
   worker:
     build: ./backend
@@ -31,7 +38,7 @@ services:
     environment:
       FINTRACK_DATABASE_URL: postgresql+psycopg://fintrack:${POSTGRES_PASSWORD}@db:5432/fintrack
     depends_on:
-      backend: {condition: service_started}
+      backend: {condition: service_healthy}
 
   caddy:
     build:
@@ -44,7 +51,8 @@ services:
     volumes:
       - caddy_data:/data
       - caddy_config:/config
-    depends_on: [backend]
+    depends_on:
+      backend: {condition: service_healthy}
 
 volumes:
   pgdata:

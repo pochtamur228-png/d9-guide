@@ -39,7 +39,7 @@ function MappingForm({ batch, onApply, busy }: { batch: ImportBatch; onApply: (m
             Колонки: дата — «{cols(m.date_col)}», {m.mode === "signed" ? `сумма — «${cols(m.amount_col)}»` : `поступления — «${cols(m.income_col)}», списания — «${cols(m.expense_col)}»`}
             {m.description_cols.length ? `, описание — ${m.description_cols.map((c) => `«${h[c]}»`).join(", ")}` : ""}
           </p>
-          <button className="shrink-0 text-accent" onClick={() => setOpen(true)}>Изменить</button>
+          <button className="-my-2 min-h-10 shrink-0 px-2 text-accent" onClick={() => setOpen(true)}>Изменить</button>
         </div>
       </Card>
     );
@@ -76,7 +76,7 @@ function MappingForm({ batch, onApply, busy }: { batch: ImportBatch; onApply: (m
         {h.map((name, i) => {
           const on = m.description_cols.includes(i);
           return (
-            <button key={i} className={cx("min-h-9 rounded-full border px-3 text-[13px]", on ? "border-accent bg-accent/15" : "border-line text-muted")} aria-pressed={on}
+            <button key={i} className={cx("min-h-10 rounded-full border px-3 text-[13px]", on ? "border-accent bg-accent/15" : "border-line text-muted")} aria-pressed={on}
               onClick={() => set({ description_cols: on ? m.description_cols.filter((c) => c !== i) : [...m.description_cols, i].slice(0, 5) })}>
               {name}
             </button>
@@ -96,8 +96,10 @@ function RowItem({ row, currency, onChange, walletOptions }: { row: ImportRow; c
   return (
     <div className={cx("border-b border-line py-2 last:border-0", !on && "opacity-60")}>
       <div className="flex items-start gap-3">
-        <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-[var(--c-accent)]" checked={on} disabled={!!row.error}
-          aria-label={`Импортировать строку ${row.row_no}`} onChange={(e) => onChange({ decision: e.target.checked ? "import" : "skip" })} />
+        <label className="-m-2 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center">
+          <input type="checkbox" className="h-6 w-6 accent-[var(--c-accent)]" checked={on} disabled={!!row.error}
+            aria-label={`Импортировать строку ${row.row_no}`} onChange={(e) => onChange({ decision: e.target.checked ? "import" : "skip" })} />
+        </label>
         <div className="min-w-0 flex-1">
           <div className="flex justify-between gap-2">
             <span className="truncate text-[14px]">{row.description || "Без описания"}</span>
@@ -111,14 +113,14 @@ function RowItem({ row, currency, onChange, walletOptions }: { row: ImportRow; c
           {row.duplicate_reason && <p className="text-[12px] text-warn">⧉ {row.duplicate_reason}</p>}
           {!row.error && on && (
             <div className="mt-1 flex gap-2">
-              <select className={cx(inputCls, "min-h-9 flex-1 py-1 text-[13px]")} aria-label="Вид"
+              <select className={cx(inputCls, "min-h-10 flex-1 py-1 text-[13px]")} aria-label="Вид"
                 value={row.kind === "transfer" ? `t${row.to_wallet_id}` : "own"}
                 onChange={(e) => onChange(e.target.value === "own" ? { kind: neg ? "expense" : "income" } : { kind: "transfer", to_wallet_id: Number(e.target.value.slice(1)) })}>
                 <option value="own">{neg ? "Расход" : "Доход"}</option>
                 {walletOptions.map((w) => <option key={w.id} value={`t${w.id}`}>Перевод {neg ? "на" : "с"} «{w.name}»</option>)}
               </select>
               {row.kind !== "transfer" && (
-                <select className={cx(inputCls, "min-h-9 flex-1 py-1 text-[13px]")} aria-label="Категория" value={row.category_id ?? ""}
+                <select className={cx(inputCls, "min-h-10 flex-1 py-1 text-[13px]")} aria-label="Категория" value={row.category_id ?? ""}
                   onChange={(e) => onChange({ category_id: Number(e.target.value) })}>
                   {row.category_id == null && <option value="">Прочие (не распознано)</option>}
                   {categories.filter((c) => c.kind === row.kind && !c.is_archived).map((c) => <option key={c.id} value={c.id}>{c.icon} {c.name}{row.category_auto && row.category_id === c.id ? " · авто" : ""}</option>)}
@@ -231,7 +233,7 @@ export function ImportSheet({ onClose, onDone }: { onClose: () => void; onDone: 
           {error && <p className="mb-3 text-sm text-expense" role="alert">{error}</p>}
           <div className="mb-2 flex gap-2 text-[13px]">
             {(["all", "import", "skip"] as const).map((f) => (
-              <button key={f} className={cx("min-h-9 rounded-full border px-3", filter === f ? "border-accent text-accent" : "border-line text-muted")} onClick={() => setFilter(f)}>
+              <button key={f} className={cx("min-h-10 rounded-full border px-3", filter === f ? "border-accent text-accent" : "border-line text-muted")} onClick={() => setFilter(f)}>
                 {f === "all" ? "Все" : f === "import" ? "К импорту" : "Пропуск"}
               </button>
             ))}

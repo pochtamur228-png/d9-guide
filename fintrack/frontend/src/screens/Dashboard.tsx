@@ -17,7 +17,7 @@ export function Change({ pct, inverse }: { pct: number | null; inverse?: boolean
   const good = inverse ? pct <= 0 : pct >= 0;
   return (
     <span className={cx("text-[12px] font-medium", good ? "text-income" : "text-expense")}>
-      {pct > 0 ? "▲" : pct < 0 ? "▼" : "•"} {Math.abs(pct)}% к прошлому периоду
+      {pct > 0 ? "▲" : pct < 0 ? "▼" : "•"} {Math.abs(pct)}% к прошлому
     </span>
   );
 }
@@ -146,7 +146,7 @@ export function Dashboard({ onOpenTx, onGo }: { onOpenTx: (tx: Tx) => void; onGo
 
       {d.budgets.length > 0 && (
         <>
-          <SectionTitle action={<button className="text-[13px] text-accent" onClick={() => onGo("goals")}>Все</button>}>Бюджет месяца</SectionTitle>
+          <SectionTitle action={<button className="-my-2 min-h-11 min-w-11 px-2 text-[13px] text-accent" onClick={() => onGo("goals")}>Все</button>}>Бюджет месяца</SectionTitle>
           <Card className="space-y-3">
             {d.budgets.slice(0, 4).map((b) => (
               <div key={b.id}>
@@ -170,7 +170,7 @@ export function Dashboard({ onOpenTx, onGo }: { onOpenTx: (tx: Tx) => void; onGo
 
       {d.goals.length > 0 && (
         <>
-          <SectionTitle action={<button className="text-[13px] text-accent" onClick={() => onGo("goals")}>Все</button>}>Цели</SectionTitle>
+          <SectionTitle action={<button className="-my-2 min-h-11 min-w-11 px-2 text-[13px] text-accent" onClick={() => onGo("goals")}>Все</button>}>Цели</SectionTitle>
           <Card className="space-y-3">
             {d.goals.slice(0, 3).map((g) => (
               <div key={g.id}>
@@ -185,7 +185,7 @@ export function Dashboard({ onOpenTx, onGo }: { onOpenTx: (tx: Tx) => void; onGo
         </>
       )}
 
-      <SectionTitle action={<button className="text-[13px] text-accent" onClick={() => onGo("transactions")}>Все</button>}>Последние операции</SectionTitle>
+      <SectionTitle action={<button className="-my-2 min-h-11 min-w-11 px-2 text-[13px] text-accent" onClick={() => onGo("transactions")}>Все</button>}>Последние операции</SectionTitle>
       <Card className="py-1">
         {d.recent_transactions.length === 0 ? (
           <Empty icon="🧾" title="Операций пока нет" text="Нажмите «+» внизу или напишите боту: «такси 1500»." />

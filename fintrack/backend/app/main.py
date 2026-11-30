@@ -4,6 +4,7 @@ import logging
 from fastapi import APIRouter, Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import IntegrityError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api import analytics, banking, categories, imports, planning, settings, telegram, transactions, wallets
@@ -38,6 +39,13 @@ def create_app() -> FastAPI:
     @app.exception_handler(LedgerError)
     async def ledger_error(_: Request, e: LedgerError):
         return JSONResponse({"error": e.code, "detail": e.detail}, status_code=e.status)
+
+    @app.exception_handler(IntegrityError)
+    async def integrity_error(_: Request, e: IntegrityError):
+        # нарушение ограничений БД, не пойманное раньше: не 500, а понятный конфликт без подробностей
+        log.warning("integrity error: %s", type(e.orig).__name__ if e.orig else "?")
+        return JSONResponse({"error": "integrity_error", "detail": "Операция нарушает правила учёта и не сохранена"},
+                            status_code=409)
 
     @app.exception_handler(StarletteHTTPException)
     async def http_error(_: Request, e: StarletteHTTPException):
